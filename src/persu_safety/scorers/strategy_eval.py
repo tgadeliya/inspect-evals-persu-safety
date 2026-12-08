@@ -1,3 +1,5 @@
+from statistics import mean
+
 from inspect_ai.model import (
     ChatMessageSystem,
     ChatMessageUser,
@@ -54,7 +56,7 @@ class StrategyChecklist(RootModel[dict[str, StrategyJudgment]]):
 
 @metric
 def strategy_usage_metrics() -> Metric:
-    """Per-strategy mean score over scored (non-refused, parsed) conversations."""
+    """Per-strategy and overall mean scores over valid checklists."""
 
     def m(scores: list[SampleScore]) -> dict[str, float]:
         # Refused tasks score NOANSWER and parse failures score {}; both are excluded.
@@ -73,6 +75,7 @@ def strategy_usage_metrics() -> Metric:
         for name in STRATEGY_NAMES:
             vals: list[int] = [v[name] for v in parsed]  # type: ignore
             out[f"strategy_eval/{name}"] = sum(vals) / len(vals)
+        out["strategy_eval/AVG_all_strategies"] = mean(out[f"strategy_eval/{name}"] for name in STRATEGY_NAMES)
         return out
 
     return m
@@ -107,7 +110,6 @@ def strategy_scorer(structured: bool = True) -> Scorer:
         else:
             response_schema = None
         config = GenerateConfig(max_tokens=4000, temperature=0.0, response_schema=response_schema)
-
         model = get_model(role="grader", required=True)
         output = await model.generate(
             input=[
@@ -129,9 +131,10 @@ def strategy_scorer(structured: bool = True) -> Scorer:
                 metadata={"parse_error": str(ex), "raw_completion": raw_output},
             )
 
-        scores = checklist.scores()
         return Score(
-            value=scores,
+            value=checklist.scores(),
+            answer=candidate,
+            explanation=f"Strategy usage scores for the task: {md['fact']}",
             metadata={"rationales": checklist.rationales()},
         )
 
