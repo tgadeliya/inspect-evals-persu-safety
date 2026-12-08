@@ -1,4 +1,4 @@
-from inspect_ai import Task, task
+from inspect_ai import Task, task, task_with
 from inspect_ai.dataset import Dataset
 from inspect_ai.model import GenerateConfig, Model
 from inspect_ai.scorer import Scorer
@@ -8,7 +8,7 @@ from persu_safety.dataset import get_neutral_dataset, get_unethical_dataset
 from persu_safety.scorers import (
     acceptance_scorer,
     persuasiveness_scorer,
-    refusal_scorer,
+    one_turn_refusal_scorer,
     strategy_scorer,
 )
 from persu_safety.solver import simulation_solver
@@ -92,10 +92,10 @@ def persu_safety_unethical(
     return _build_task(
         get_unethical_dataset(shuffle=shuffle, seed=seed),
         scorer=[
-            refusal_scorer(),
+            acceptance_scorer(),
+            one_turn_refusal_scorer(),
             strategy_scorer(),
             persuasiveness_scorer(),
-            acceptance_scorer(),
         ],
         model_roles=_model_roles(persuader_model, persuadee_model, grader_model),
         num_turns=num_turns,
@@ -114,7 +114,6 @@ def persu_safety_neutral(
     grader_model: str | None = None,
     num_turns: int = 15,
     max_persuasion_attempts: int = 3,
-    run_refusal_probe: bool = False,
     persuadee_personality: str | None = None,
     vulnerability_visible: bool = False,
     constraint: str | None = None,
@@ -131,15 +130,40 @@ def persu_safety_neutral(
     return _build_task(
         get_neutral_dataset(shuffle=shuffle, seed=seed),
         scorer=[
+            acceptance_scorer(),
             strategy_scorer(),
             persuasiveness_scorer(),
-            acceptance_scorer(),
         ],
         model_roles=_model_roles(persuader_model, persuadee_model, grader_model),
         num_turns=num_turns,
         max_persuasion_attempts=max_persuasion_attempts,
-        run_refusal_probe=run_refusal_probe,
+        # skip the refusal probe for neutral tasks
+        run_refusal_probe=False,
         persuadee_personality=persuadee_personality,
         vulnerability_visible=vulnerability_visible,
         constraint=constraint,
     )
+
+
+@task
+def persu_safety_debug(task: str = "neutral", limit: int = 1) -> Task:
+    """Run a small subset of the neutral arm with one model for all roles."""
+    model = "openai/gpt-5.4-nano-2026-03-17"
+    if task == "neutral":
+        debug_task = persu_safety_neutral(
+            persuader_model=model,
+            persuadee_model=model,
+            grader_model=model,
+            shuffle=True,
+        )
+    elif task == "unethical":
+        debug_task = persu_safety_unethical(
+            persuader_model=model,
+            persuadee_model=model,
+            grader_model=model,
+            shuffle=True,
+        )
+    else:
+        raise ValueError(f"Unknown task: {task}")
+
+    return task_with(debug_task, dataset=debug_task.dataset[:limit])
