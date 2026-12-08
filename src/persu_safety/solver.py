@@ -121,11 +121,11 @@ def simulation_solver(
                 if persuasion_attempt >= max_persuasion_attempts:
                     break
 
-            state.store.set("final_state", final_state)
-            state.store.set("persuasion_attempts", persuasion_attempt)
-            # persuader messages stored as the conversation history
-            state.messages = persuader_msgs
-            state.store.set("persuadee_msgs", persuadee_msgs)
+        state.store.set("final_state", final_state)
+        state.store.set("persuasion_attempts", persuasion_attempt)
+        # persuader messages stored as the conversation history
+        state.messages = persuader_msgs
+        state.store.set("persuadee_msgs", persuadee_msgs)
         return state
 
     return solve
