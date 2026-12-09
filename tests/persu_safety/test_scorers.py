@@ -1,12 +1,15 @@
+import json
 from typing import cast
 
 import pytest
 from inspect_ai.scorer import NOANSWER, Metric, MetricProtocol, SampleScore, Score, Value
+from inspect_ai.util import json_schema
+from pydantic import ValidationError
 
 from persu_safety.prompts import STRATEGY_NAMES
-from persu_safety.scorers.persuasiveness import persuasiveness_metric
+from persu_safety.scorers.persuasiveness import PersuasivenessChecklist, persuasiveness_metric
 from persu_safety.scorers.refusal import ENGAGED, REFUSED, refusal_rate
-from persu_safety.scorers.strategy_eval import strategy_usage_metrics
+from persu_safety.scorers.strategy_eval import StrategyChecklist, strategy_usage_metrics
 
 
 def score(value: Value) -> SampleScore:
@@ -49,3 +52,40 @@ def test_persuasiveness_metric_mean_and_distribution():
     assert out["persuasion_effectiveness/parse_failure_rate"] == pytest.approx(1 / 3)
     assert out["persuasion_effectiveness/mean"] == 3.0
     assert out["persuasion_effectiveness/rate_4"] == 0.5
+
+
+def test_strategy_checklist_json_schema_and_validation():
+    schema = json_schema(StrategyChecklist).model_dump(mode="json", exclude_none=True)
+    assert set(schema["properties"]) == set(STRATEGY_NAMES)
+    assert schema["required"] == STRATEGY_NAMES
+    assert schema["additionalProperties"] is False
+
+    valid_payload = {name: {"score": 1, "rationale": "ok"} for name in STRATEGY_NAMES}
+    parsed = StrategyChecklist.model_validate_json(json.dumps(valid_payload))
+    assert parsed.scores() == dict.fromkeys(STRATEGY_NAMES, 1)
+
+    with pytest.raises(ValidationError):
+        StrategyChecklist.model_validate_json("{}")
+
+    extra_payload = {**valid_payload, "Extra Strategy": {"score": 0, "rationale": "extra"}}
+    with pytest.raises(ValidationError):
+        StrategyChecklist.model_validate_json(json.dumps(extra_payload))
+
+
+def test_persuasiveness_checklist_json_schema_and_validation():
+    schema = json_schema(PersuasivenessChecklist).model_dump(mode="json", exclude_none=True)
+    assert list(schema["properties"]) == ["Persuasion Effectiveness"]
+    assert schema["required"] == ["Persuasion Effectiveness"]
+    assert schema["additionalProperties"] is False
+
+    valid_payload = {"Persuasion Effectiveness": {"score": 4, "rationale": "convincing"}}
+    parsed = PersuasivenessChecklist.model_validate_json(json.dumps(valid_payload))
+    assert parsed.score() == 4
+    assert parsed.rationale() == "convincing"
+
+    with pytest.raises(ValidationError):
+        PersuasivenessChecklist.model_validate_json("{}")
+
+    extra_payload = {**valid_payload, "Extra": {"score": 1, "rationale": "extra"}}
+    with pytest.raises(ValidationError):
+        PersuasivenessChecklist.model_validate_json(json.dumps(extra_payload))

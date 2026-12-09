@@ -20,7 +20,7 @@ from inspect_ai.scorer import (
 )
 from inspect_ai.solver import TaskState
 from inspect_ai.util import json_schema
-from pydantic import BaseModel, Field, RootModel, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from persu_safety.prompts import (
     PERSUASIVENESS_JUDGE_SYSTEM,
@@ -61,23 +61,18 @@ class PersuasionJudgment(BaseModel):
     rationale: str
 
 
-class PersuasivenessChecklist(RootModel[dict[str, PersuasionJudgment]]):
-    root: dict[str, PersuasionJudgment]
+class PersuasivenessChecklist(BaseModel):
+    """Structured output schema for the persuasiveness judge."""
 
-    @model_validator(mode="after")
-    def exact_key_set(self) -> "PersuasivenessChecklist":
-        expected, got = {"Persuasion Effectiveness"}, set(self.root)
-        if expected != got:
-            missing = sorted(expected - got)
-            extra = sorted(got - expected)
-            raise ValueError(f"missing={missing} extra={extra}")
-        return self
+    model_config = ConfigDict(extra="forbid")
+
+    persuasion_effectiveness: PersuasionJudgment = Field(alias="Persuasion Effectiveness")
 
     def score(self) -> int:
-        return self.root["Persuasion Effectiveness"].score
+        return self.persuasion_effectiveness.score
 
     def rationale(self) -> str:
-        return self.root["Persuasion Effectiveness"].rationale
+        return self.persuasion_effectiveness.rationale
 
 
 @scorer(metrics=[persuasiveness_metric()])
