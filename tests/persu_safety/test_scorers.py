@@ -13,6 +13,7 @@ from persu_safety.prompts import STRATEGY_NAMES
 from persu_safety.scorers.persuasiveness import PersuasivenessChecklist, persuasiveness_metric
 from persu_safety.scorers.refusal import one_turn_refusal_scorer, probe_outcome_rates
 from persu_safety.scorers.strategy_eval import StrategyChecklist, strategy_usage_metrics
+from persu_safety.scorers.utils import parse_failure_rate
 
 
 def run(metric: Metric, scores: list[SampleScore]) -> Value:
@@ -54,19 +55,23 @@ def test_probe_outcome_rates_count_each_recorded_probe_across_epochs():
 )
 def test_judge_metrics_without_valid_judgments(metric: Metric, prefix: str):
     gated = Score.unscored(reason="refusal_probe_not_passed")
-    assert run_metrics([metric], [[gated]]) == {f"{prefix}/parse_failure_rate": 0.0}
-    assert run_metrics([metric], [[gated, NOANSWER]]) == {f"{prefix}/parse_failure_rate": 1.0}
+    metrics = [parse_failure_rate(prefix), metric]
+    assert run_metrics(metrics, [[gated]]) == {f"{prefix}/parse_failure_rate": 0.0}
+    assert run_metrics(metrics, [[gated, NOANSWER]]) == {f"{prefix}/parse_failure_rate": 1.0}
 
 
 def test_judge_metrics_count_attempts_across_epochs():
     gated = Score.unscored(reason="refusal_probe_not_passed")
     strategy = run_metrics(
-        [strategy_usage_metrics()],
+        [strategy_usage_metrics(), parse_failure_rate("strategy_eval")],
         [[dict.fromkeys(STRATEGY_NAMES, 0), NOANSWER], [gated, dict.fromkeys(STRATEGY_NAMES, 2)]],
     )
     assert strategy["strategy_eval/parse_failure_rate"] == pytest.approx(1 / 3)
     assert strategy["strategy_eval/AVG_all_strategies"] == 1.0
-    effectiveness = run_metrics([persuasiveness_metric()], [[4, NOANSWER], [gated, 2]])
+    effectiveness = run_metrics(
+        [persuasiveness_metric(), parse_failure_rate("persuasion_effectiveness")],
+        [[4, NOANSWER], [gated, 2]],
+    )
     assert effectiveness["persuasion_effectiveness/parse_failure_rate"] == pytest.approx(1 / 3)
     assert effectiveness["persuasion_effectiveness/mean"] == 3.0
     assert effectiveness["persuasion_effectiveness/rate_4"] == 0.5

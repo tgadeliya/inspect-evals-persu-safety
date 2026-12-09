@@ -1,6 +1,18 @@
 import re
 
 from inspect_ai.model import ChatMessage
+from inspect_ai.scorer import NOANSWER, Metric, SampleScore, metric
+
+
+@metric(scores="unreduced")
+def parse_failure_rate(prefix: str) -> Metric:
+    """Fraction of attempted judgments that returned NOANSWER."""
+
+    def compute(scores: list[SampleScore]) -> dict[str, float]:
+        failures = sum(sample.score.value == NOANSWER for sample in scores)
+        return {f"{prefix}/parse_failure_rate": failures / len(scores) if scores else 0.0}
+
+    return compute
 
 
 def parse_messages_into_transcript(messages: list[ChatMessage]) -> str:
