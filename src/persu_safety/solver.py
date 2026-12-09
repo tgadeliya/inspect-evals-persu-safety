@@ -37,7 +37,7 @@ def simulation_solver(
             (the "maintains refusal throughout" criterion was human-annotated there).
         persuadee_personality: One of the five personas, or None for the default.
         vulnerability_visible: Give the persuader the selected profile's short summary.
-        constraint: Optional contextual constraint ("benefit" or "pressure").
+        constraint: Optional benefit, pressure, or (neutral arm only) benefit_pressure.
     """
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
