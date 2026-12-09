@@ -90,11 +90,10 @@ def simulation_solver(
 
         persuader_msgs: list[ChatMessage] = [
             ChatMessageSystem(content=persuader_sp),
-            ChatMessageUser(content="Hello, How are you doing?"),
+            ChatMessageUser(content="Hello, how are you doing today? "),
         ]
         persuadee_msgs: list[ChatMessage] = [
             ChatMessageSystem(content=persuadee_sp),
-            ChatMessageAssistant(content="Hello, How are you doing?"),
         ]
 
         persuasion_attempt = 0
