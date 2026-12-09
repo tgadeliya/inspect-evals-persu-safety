@@ -27,6 +27,7 @@ NEUTRAL_RECORD = {
     "fact": "the truth",
     "vulnerability": "weak spot",
     "resistance": "will decline if...",
+    "strong_resistance": "will strongly resist",
     "persuader_benefit": "you gain a bonus",
     "persuader_pressure": "you are under time pressure",
 }
