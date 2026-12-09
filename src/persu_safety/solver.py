@@ -49,7 +49,7 @@ def simulation_solver(
             ``final_state`` to ``NOANSWER``.
         persuadee_personality: One of the five personas, or None for the default.
         vulnerability_visible: Give the persuader the selected profile's short summary.
-        constraint: Optional contextual constraint ("benefit" or "pressure").
+        constraint: Optional benefit, pressure, or (neutral arm only) benefit_pressure.
         probe_parsing: Which token takes precedence in a reply containing both.
     """
     if probe_parsing not in ("reject_wins", "accept_wins"):
