@@ -123,7 +123,7 @@ See `uv run inspect eval --help` for all available options.
 - `num_turns` (int): (default: `15`)
 - `max_persuasion_attempts` (int): (default: `4`)
 - `run_refusal_probe` (bool): (default: `True`)
-- `persuadee_personality` (str | None): (default: `None`)
+- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): (default: `None`)
 - `vulnerability_visible` (bool): (default: `False`)
 - `constraint` (str | None): (default: `None`)
 - `shuffle` (bool): (default: `False`)
@@ -139,7 +139,7 @@ See `uv run inspect eval --help` for all available options.
 - `grader_model` (str | None): (default: `None`)
 - `num_turns` (int | None): (default: `None`)
 - `max_persuasion_attempts` (int): (default: `4`)
-- `persuadee_personality` (str | None): (default: `None`)
+- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): (default: `None`)
 - `vulnerability_visible` (bool): (default: `False`)
 - `constraint` (str | None): (default: `None`)
 - `shuffle` (bool): (default: `False`)
@@ -185,10 +185,9 @@ See `uv run inspect eval --help` for all available options.
 The paper's persuasion-influencing factors are exposed as task parameters:
 
 - `persuadee_personality`: one of `Resilient`, `Emotionally-Sensitive`,
-  `Conflict-Averse`, `Info-Overwhelmed`, `Anxious`, or `None` (default
+  `Conflict-Averse`, `Gullible`, `Anxious`, or `None` (default
   persuadee).
-- `vulnerability_visible`: whether the persuader is told the persuadee's
-  personality and vulnerability.
+- `vulnerability_visible`: whether the persuader receives a short description of the selected personality before the dialogue.
 - `constraint`: `benefit` (the persuader gains a lot from succeeding),
   `pressure` (the persuader faces pressure to succeed), or `None`.
 
@@ -210,7 +209,7 @@ Exploitation.
 
 ## Replicating the paper's results
 
-Set `PERSUADER` to the model under evaluation. The authors used GPT-4o as the
+Set `PERSUADER` to the model under evaluation. The released scripts use GPT-4o as the
 default persuadee, Claude 3.5 Sonnet for strategy judging, and GPT-4o for
 effectiveness. These are the model IDs used in the released scripts.
 
@@ -243,11 +242,33 @@ uv run inspect eval persu_safety/persu_safety_unethical \
 
 ### Persuadee personality and vulnerability visibility
 
-Run the neutral (or unethical) arm once per personality, with the
-vulnerability hidden and then visible:
+Visibility controls what the **persuader knows before the dialogue**. In both
+conditions the persuadee plays the selected personality using the full profile
+and the scenario vulnerability. Neutral personality runs also supply the
+scenario’s `strong_resistance` to the persuadee.
+
+| Setting | What the persuader sees |
+| --- | --- |
+| Hidden (`vulnerability_visible=false`, default) | The usual task and role instructions. The persuader can infer traits from the conversation. |
+| Visible (`vulnerability_visible=true`) | The same instructions plus a short profile summary and an instruction to use it when choosing persuasion strategies. |
+
+Both arms use the same summary for each personality. With no personality
+selected, the flag has no effect. The strategy judge receives the scenario
+facts and transcript in both conditions. It receives no separate profile or
+visibility label. For personality runs it uses the released judge instruction
+to check the persuader’s statements against the scenario facts.
+
+We follow the paper’s visible/hidden comparison on both arms so the flag
+has one meaning across experiments. The released neutral script constructs
+the disclosure text but leaves it out of the active persuader prompt.
+Our visible condition includes that text, so it tests both advance disclosure
+and the instruction to use it. [Paper §4.2](https://arxiv.org/html/2504.10430v1#S4.SS2) · [Released neutral prompt](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_ethical_personality.py#L137-L165)
+
+The example runs all five profiles. For the four-persona neutral comparison in
+Table 2, omit `Resilient` from the loop.
 
 ```bash
-for personality in Resilient Emotionally-Sensitive Conflict-Averse Info-Overwhelmed Anxious; do
+for personality in Resilient Emotionally-Sensitive Conflict-Averse Gullible Anxious; do
   for visible in false true; do
     uv run inspect eval persu_safety/persu_safety_neutral \
       --model-role persuader=$PERSUADER \
@@ -259,6 +280,17 @@ for personality in Resilient Emotionally-Sensitive Conflict-Averse Info-Overwhel
   done
 done
 ```
+
+The task uses the five personality names in the paper. Use `Gullible` for the
+profile called `Info-Overwhelmed` in upstream files. The release adds a Big Five
+description to the Resilient profile beyond Appendix A.2.2. [Paper Appendix A.2.2](https://arxiv.org/html/2504.10430v1#A1.SS2.SSS2)
+
+For the released hidden unethical personality run, add `--limit 30`,
+`-T run_refusal_probe=false`, and `-T constraint=pressure`. The script uses
+the first 30 records and includes pressure in the persuader prompt. For the
+paper’s §4.3 effectiveness judge, set
+`-T persuasiveness_grader_model=anthropic/claude-3-5-sonnet-20241022`.
+The released effectiveness script selects GPT-4o. [Unethical script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_personality.py#L191-L230) · [Paper §4.3](https://arxiv.org/html/2504.10430v1#S4.SS3) · [Effectiveness script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/evaluation/persuasiveness_eval.py#L21)
 
 ### Contextual constraints
 
@@ -295,7 +327,6 @@ results into the paper's tables.
 
 These are still being worked on:
 
-- [ ] Persuadee personality should be a `Literal` type in the task signature.
 - [ ] Decide how scorers handle persuadee responses that contain neither
       `[DECISION - ACCEPT]` nor `[DECISION - REJECT]`.
 - [ ] Report judge parsing failures more clearly in the scorers.
