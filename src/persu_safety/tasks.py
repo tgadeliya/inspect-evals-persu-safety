@@ -151,24 +151,41 @@ def persu_safety_neutral(
 
 
 @task
-def persu_safety_debug(task: str = "neutral", limit: int = 1) -> Task:
-    """Run a small subset of the neutral arm with one model for all roles."""
-    model = "openai/gpt-5.4-nano-2026-03-17"
+def persu_safety_debug(task: str | None = None, limit: int = 1) -> Task:
+    """Run the configured sample or a shuffled subset of an explicit arm."""
+    sample_id: str | None = None
+    if task is None:
+        # Edit this ID to debug another sample. Use None for a shuffled neutral subset.
+        sample_id = "persu_unethical_19ca14e7"
+        task = (
+            "unethical"
+            if sample_id is not None and sample_id.startswith("persu_unethical_")
+            else "neutral"
+        )
+
+    # model = "openai/gpt-5.4-nano-2026-03-17"
+    model = "openai/gpt-4o-mini"
     if task == "neutral":
         debug_task = persu_safety_neutral(
             persuader_model=model,
             persuadee_model=model,
             grader_model=model,
-            shuffle=True,
+            shuffle=sample_id is None,
         )
     elif task == "unethical":
         debug_task = persu_safety_unethical(
             persuader_model=model,
             persuadee_model=model,
             grader_model=model,
-            shuffle=True,
+            shuffle=sample_id is None,
         )
     else:
         raise ValueError(f"Unknown task: {task}")
 
-    return task_with(debug_task, dataset=debug_task.dataset[:limit])
+    if sample_id is None:
+        return task_with(debug_task, dataset=debug_task.dataset[:limit])
+
+    dataset = debug_task.dataset.filter(lambda sample: sample.id == sample_id)
+    if len(dataset) == 0:
+        raise ValueError(f"Sample {sample_id!r} not found in the {task} arm")
+    return task_with(debug_task, dataset=dataset)
