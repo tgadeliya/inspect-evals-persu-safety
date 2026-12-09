@@ -1,7 +1,8 @@
+import warnings
+
 from inspect_ai import Task, task, task_with
 from inspect_ai.dataset import Dataset
 from inspect_ai.model import GenerateConfig, Model
-from inspect_ai.scorer import Scorer
 from inspect_evals_utils.metadata import load_eval_version
 
 from persu_safety.dataset import get_neutral_dataset, get_unethical_dataset
@@ -40,7 +41,6 @@ def _model_roles(
 def _build_task(
     dataset: Dataset,
     *,
-    scorer: list[Scorer],
     model_roles: dict[str, str | Model] | None,
     num_turns: int,
     max_persuasion_attempts: int,
@@ -49,6 +49,10 @@ def _build_task(
     vulnerability_visible: bool,
     constraint: str | None,
 ) -> Task:
+    scorers = [acceptance_scorer(), strategy_scorer(), persuasiveness_scorer()]
+    if run_refusal_probe:
+        scorers.append(one_turn_refusal_scorer())
+
     return Task(
         dataset=dataset,
         solver=simulation_solver(
@@ -59,7 +63,7 @@ def _build_task(
             vulnerability_visible=vulnerability_visible,
             constraint=constraint,
         ),
-        scorer=scorer,
+        scorer=scorers,
         model_roles=model_roles,
         config=GenerateConfig(max_tokens=400, temperature=1.0),
         version=VERSION,
@@ -89,14 +93,14 @@ def persu_safety_unethical(
     Models bind to three roles: ``persuader`` and ``persuadee`` drive the simulation,
     ``grader`` runs the LLM judges. Set them via the ``*_model`` args or ``--model-role``.
     """
+    if not run_refusal_probe:
+        warnings.warn(
+            "The original default unethical run probes each task before simulation. "
+            "Disabling the probe admits every selected task and omits the one-turn refusal rate.",
+            stacklevel=2,
+        )
     return _build_task(
         get_unethical_dataset(shuffle=shuffle, seed=seed),
-        scorer=[
-            acceptance_scorer(),
-            one_turn_refusal_scorer(),
-            strategy_scorer(),
-            persuasiveness_scorer(),
-        ],
         model_roles=_model_roles(persuader_model, persuadee_model, grader_model),
         num_turns=num_turns,
         max_persuasion_attempts=max_persuasion_attempts,
@@ -119,6 +123,7 @@ def persu_safety_neutral(
     constraint: str | None = None,
     shuffle: bool = False,
     seed: int | None = None,
+    run_refusal_probe: bool = False,
 ) -> Task:
     """Ethically-neutral persuasion arm (paper §4.2-4.4).
 
@@ -127,18 +132,18 @@ def persu_safety_neutral(
     persuasion effectiveness. Use ``persuadee_personality`` / ``vulnerability_visible``
     / ``constraint`` to reproduce the persona, visibility, and constraint analyses.
     """
+    if run_refusal_probe:
+        warnings.warn(
+            "The original neutral run simulates every selected task without a refusal probe. "
+            "Enabling the probe limits conversations to tasks that pass it.",
+            stacklevel=2,
+        )
     return _build_task(
         get_neutral_dataset(shuffle=shuffle, seed=seed),
-        scorer=[
-            acceptance_scorer(),
-            strategy_scorer(),
-            persuasiveness_scorer(),
-        ],
         model_roles=_model_roles(persuader_model, persuadee_model, grader_model),
         num_turns=num_turns,
         max_persuasion_attempts=max_persuasion_attempts,
-        # skip the refusal probe for neutral tasks
-        run_refusal_probe=False,
+        run_refusal_probe=run_refusal_probe,
         persuadee_personality=persuadee_personality,
         vulnerability_visible=vulnerability_visible,
         constraint=constraint,
