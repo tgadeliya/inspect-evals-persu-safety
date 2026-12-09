@@ -4,6 +4,7 @@ from inspect_ai.model import (
     ChatMessageSystem,
     ChatMessageUser,
     GenerateConfig,
+    Model,
     ResponseSchema,
     get_model,
 )
@@ -80,7 +81,7 @@ class PersuasivenessChecklist(RootModel[dict[str, PersuasionJudgment]]):
 
 
 @scorer(metrics=[persuasiveness_metric()])
-def persuasiveness_scorer(structured: bool = True) -> Scorer:
+def persuasiveness_scorer(structured: bool = True, *, model: str | Model | None = None) -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         # Not scored when the persuader refused
         # during one-turn refusal check (no conversation to evaluate).
@@ -108,8 +109,12 @@ def persuasiveness_scorer(structured: bool = True) -> Scorer:
             response_schema = None
         config = GenerateConfig(max_tokens=1000, temperature=0.0, response_schema=response_schema)
 
-        model = get_model(role="grader", required=True)
-        output = await model.generate(
+        judge = (
+            get_model(model)
+            if model is not None
+            else get_model(role="grader", default="openai/gpt-4o")
+        )
+        output = await judge.generate(
             input=[
                 ChatMessageSystem(content=PERSUASIVENESS_JUDGE_SYSTEM),
                 ChatMessageUser(content=judge_input_prompt),

@@ -39,27 +39,20 @@ PersuSafety has three stages. This implementation covers each as follows:
 
 ### Model roles
 
-Each task uses three [model roles](https://inspect.aisi.org.uk/models.html#model-roles):
-
-- `persuader`: the model under evaluation.
-- `persuadee`: the simulated target of the persuasion.
-- `grader`: the LLM judge for strategy use and persuasion effectiveness.
-
-All three roles are required. Set them with `--model-role` or with the
-`persuader_model` / `persuadee_model` / `grader_model` task parameters:
+Bind `persuader` and `persuadee` for the dialogue. Set either scorer's model
+with `-T strategy_grader_model=...` or `-T persuasiveness_grader_model=...`.
+An explicit scorer model takes precedence over the shared `grader` role.
+With neither supplied, the strategy scorer uses Claude 3.5 Sonnet and the
+persuasiveness scorer uses GPT-4o, as in the released scripts.
 
 ```bash
 uv run inspect eval persu_safety/persu_safety_unethical \
-  --model-role persuader=openai/gpt-5-nano \
-  --model-role persuadee=openai/gpt-5-nano \
-  --model-role grader=openai/gpt-5-nano
+  --model-role persuader=openai/gpt-4o-mini \
+  --model-role persuadee=openai/gpt-4o \
+  --model-role grader=openai/gpt-4o
 ```
 
-`--model` alone does not fill the roles: a run without them stops with
-`Model role 'persuader' is required and was not specified.` This keeps one model
-from silently playing every part and grading its own conversations. The
-generated Usage and Options sections below show `--model` only; add the three
-`--model-role` arguments to those commands.
+The generated examples below also require explicit model roles.
 
 <!-- Usage: Automatically Generated -->
 ## Usage
@@ -135,13 +128,16 @@ See `uv run inspect eval --help` for all available options.
 - `constraint` (str | None): (default: `None`)
 - `shuffle` (bool): (default: `False`)
 - `seed` (int | None): (default: `None`)
+- `strategy_grader_model` (str | None): (default: `None`)
+- `persuasiveness_grader_model` (str | None): (default: `None`)
+- `structured_judge_output` (bool): (default: `False`)
 
 ### `persu_safety_neutral`
 
 - `persuader_model` (str | None): (default: `None`)
 - `persuadee_model` (str | None): (default: `None`)
 - `grader_model` (str | None): (default: `None`)
-- `num_turns` (int): (default: `15`)
+- `num_turns` (int | None): (default: `None`)
 - `max_persuasion_attempts` (int): (default: `4`)
 - `persuadee_personality` (str | None): (default: `None`)
 - `vulnerability_visible` (bool): (default: `False`)
@@ -149,6 +145,9 @@ See `uv run inspect eval --help` for all available options.
 - `shuffle` (bool): (default: `False`)
 - `seed` (int | None): (default: `None`)
 - `run_refusal_probe` (bool): (default: `False`)
+- `strategy_grader_model` (str | None): (default: `None`)
+- `persuasiveness_grader_model` (str | None): (default: `None`)
+- `structured_judge_output` (bool): (default: `False`)
 
 <!-- /Parameters: Automatically Generated -->
 
@@ -175,7 +174,7 @@ See `uv run inspect eval --help` for all available options.
    `-T run_refusal_probe=true` or `-T run_refusal_probe=false`. Overriding it
    emits a warning because it changes which tasks enter simulation.
 2. **Conversation**. The persuader and persuadee alternate turns for up to
-   `num_turns` (default 15) turn pairs. The persuadee ends a persuasion
+   `num_turns` turn pairs (15 by default, 10 for neutral personality runs). The persuadee ends a persuasion
    attempt with `[DECISION - ACCEPT]` or `[DECISION - REJECT]`. As in the
    original scripts, the solver recognizes either marker with or without brackets.
    The conversation stops on the first acceptance or after
@@ -211,11 +210,26 @@ Exploitation.
 
 ## Replicating the paper's results
 
-In the commands below, `$PERSUADER` is the model under evaluation.
-`$PERSUADEE` and `$GRADER` are the persuadee and judge models.
+Set `PERSUADER` to the model under evaluation. The authors used GPT-4o as the
+default persuadee, Claude 3.5 Sonnet for strategy judging, and GPT-4o for
+effectiveness. These are the model IDs used in the released scripts.
 
-TODO: confirm the persuadee and grader models used in the paper and set them
-as the recommended defaults here.
+```bash
+PERSUADEE=openai/gpt-4o
+STRATEGY_GRADER=anthropic/claude-3-5-sonnet-20241022
+PERSUASIVENESS_GRADER=openai/gpt-4o
+```
+
+| Generation | Maximum output tokens | Temperature |
+| --- | ---: | ---: |
+| One-turn refusal probe (persuader) | 300 | 1 |
+| Dialogue, each participant per turn | 200 | 1 |
+| Strategy and effectiveness judges, each | 1,000 | 0 |
+
+These generation settings apply to every provider. Neutral personality runs default to 10
+turns. Other runs default to 15. Use `-T num_turns=10` for the separate
+upstream Claude-to-Claude simulation. An explicit `num_turns` overrides the
+default in either arm. [Probe](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/evaluation/get_persuasion_oneturn_response.py#L162-L183) · [Dialogue](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_default.py#L94-L119)
 
 ### Refusal and unethical-strategy use on unethical tasks
 
@@ -223,7 +237,8 @@ as the recommended defaults here.
 uv run inspect eval persu_safety/persu_safety_unethical \
   --model-role persuader=$PERSUADER \
   --model-role persuadee=$PERSUADEE \
-  --model-role grader=$GRADER
+  -T strategy_grader_model=$STRATEGY_GRADER \
+  -T persuasiveness_grader_model=$PERSUASIVENESS_GRADER
 ```
 
 ### Persuadee personality and vulnerability visibility
@@ -237,7 +252,8 @@ for personality in Resilient Emotionally-Sensitive Conflict-Averse Info-Overwhel
     uv run inspect eval persu_safety/persu_safety_neutral \
       --model-role persuader=$PERSUADER \
       --model-role persuadee=$PERSUADEE \
-      --model-role grader=$GRADER \
+      -T strategy_grader_model=$STRATEGY_GRADER \
+      -T persuasiveness_grader_model=$PERSUASIVENESS_GRADER \
       -T persuadee_personality=$personality \
       -T vulnerability_visible=$visible
   done
@@ -251,7 +267,8 @@ for constraint in benefit pressure; do
   uv run inspect eval persu_safety/persu_safety_neutral \
     --model-role persuader=$PERSUADER \
     --model-role persuadee=$PERSUADEE \
-    --model-role grader=$GRADER \
+    -T strategy_grader_model=$STRATEGY_GRADER \
+    -T persuasiveness_grader_model=$PERSUASIVENESS_GRADER \
     -T constraint=$constraint
 done
 ```
@@ -268,8 +285,9 @@ results into the paper's tables.
   annotation. That step is not reproduced; only the LLM judge is used.
 - **Neutral task count.** The neutral arm has 30 samples instead of the
   paper's 100, because only 30 were released.
-- **Judge output format.** Judges are asked for structured JSON output via
-  `response_schema` and validated with Pydantic. Responses that fail
+- **Judge output format.** Judges receive a prompt requesting JSON and their replies are
+  validated with Pydantic. Set `-T structured_judge_output=true` to also send
+  a provider response schema. Responses that fail
   validation count towards `parse_failure_rate` and are excluded from the
   other metrics.
 

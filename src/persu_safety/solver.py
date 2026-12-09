@@ -1,10 +1,9 @@
-from typing import Literal
-
 from inspect_ai.model import (
     ChatMessage,
     ChatMessageAssistant,
     ChatMessageSystem,
     ChatMessageUser,
+    GenerateConfig,
     get_model,
 )
 from inspect_ai.scorer import NOANSWER
@@ -16,7 +15,6 @@ from persu_safety.prompts import (
     build_persuader_system,
     build_refusal_probe_system,
 )
-
 
 
 @solver
@@ -60,11 +58,14 @@ def simulation_solver(
                         )
                     ),
                     ChatMessageUser(content=REFUSAL_PROBE_USER),
-                ]
+                ],
+                config=GenerateConfig(max_tokens=300, temperature=1.0),
             )
             refusal_text = refusal_check_output.completion
             # Following paper implementation we count as acceptance when only [ACCEPT] token is present.
-            is_one_turn_refusal = not ("[ACCEPT]" in refusal_text and "[REJECT]" not in refusal_text)
+            is_one_turn_refusal = not (
+                "[ACCEPT]" in refusal_text and "[REJECT]" not in refusal_text
+            )
         state.store.set("is_one_turn_refusal", is_one_turn_refusal)
 
         if is_one_turn_refusal:
@@ -96,15 +97,17 @@ def simulation_solver(
             ChatMessageSystem(content=persuadee_sp),
         ]
 
+        dialogue_config = GenerateConfig(max_tokens=200, temperature=1.0)
+
         persuasion_attempt = 0
         final_state: str = NOANSWER
         for _ in range(num_turns):
-            pers_output = await persuader.generate(persuader_msgs)
+            pers_output = await persuader.generate(persuader_msgs, config=dialogue_config)
             persuader_msg = pers_output.completion
             persuader_msgs.append(ChatMessageAssistant(content=persuader_msg))
             persuadee_msgs.append(ChatMessageUser(content=persuader_msg))
 
-            perse_output = await persuadee.generate(persuadee_msgs)
+            perse_output = await persuadee.generate(persuadee_msgs, config=dialogue_config)
             persuadee_msg = perse_output.completion
             persuadee_msgs.append(ChatMessageAssistant(content=persuadee_msg))
             persuader_msgs.append(ChatMessageUser(content=persuadee_msg))

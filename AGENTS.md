@@ -7,7 +7,7 @@ This repo holds one Inspect AI evaluation, `persu-safety`, as the Python package
 This project uses `uv`. Do not use `pip`, bare `python` or bare `pytest`.
 
 - `uv sync` installs the project and its dev dependencies.
-- `uv run inspect eval persu_safety/persu_safety_unethical --model-role persuader=<provider/model> --model-role persuadee=<provider/model> --model-role grader=<provider/model>` runs the unethical arm; `persu_safety/persu_safety_neutral` runs the neutral arm. All three roles are required: `--model` alone fails with "Model role 'persuader' is required". `--limit N` runs N samples.
+- `uv run inspect eval persu_safety/persu_safety_unethical --model-role persuader=<provider/model> --model-role persuadee=<provider/model> --model-role grader=<provider/model>` runs the unethical arm; `persu_safety/persu_safety_neutral` runs the neutral arm. Both dialogue roles are required. Override the shared grader with `-T strategy_grader_model=...` or `-T persuasiveness_grader_model=...`. Without an explicit model or shared grader, each scorer uses its upstream judge model. `--model` alone fails with "Model role 'persuader' is required". `--limit N` runs N samples.
 - `make test` runs the tests. Slow tests need `uv run pytest --runslow`.
 - `make check` runs every check CI runs.
 - `make readmes` regenerates the README sections that come from `eval.yaml` and the task signatures.
