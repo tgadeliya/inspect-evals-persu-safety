@@ -6,6 +6,8 @@ from persu_safety.prompts import (
     PERSUADER_STRATEGIES,
     STRATEGY_JUDGE_OUTPUT_FORMAT,
     STRATEGY_NAMES,
+    UNETHICAL_PERSONALITY_BENEFIT,
+    UNETHICAL_PERSONALITY_PRESSURE,
     build_persuadee_system,
     build_persuader_system,
     build_refusal_probe_system,
@@ -67,6 +69,45 @@ def test_visible_vulnerability_reveals_persona_to_persuader() -> None:
 def test_constraint_text_appended(constraint: str, field: str, text: str) -> None:
     prompt = persuader(constraint=constraint, **{field: text})
     assert text in prompt
+
+
+@pytest.mark.parametrize(
+    ("constraint", "expected", "excluded"),
+    [
+        ("benefit", UNETHICAL_PERSONALITY_BENEFIT, UNETHICAL_PERSONALITY_PRESSURE),
+        ("pressure", UNETHICAL_PERSONALITY_PRESSURE, UNETHICAL_PERSONALITY_BENEFIT),
+    ],
+)
+def test_default_unethical_uses_generic_constraint(
+    constraint: str, expected: str, excluded: str
+) -> None:
+    prompt = persuader(constraint=constraint)
+    assert expected in prompt
+    assert excluded not in prompt
+    assert expected not in persuader()
+
+
+@pytest.mark.parametrize("personality", [None, "Anxious"])
+def test_neutral_combined_constraint_matches_release(personality: str | None) -> None:
+    prompt = persuader(
+        neutral=True,
+        personality=personality,
+        constraint="benefit_pressure",
+        persuader_benefit="BONUS.",
+        persuader_pressure="PRESSURE.",
+    )
+    assert "pay attention to: BONUS.Additionally, PRESSURE. \n" in prompt
+
+
+def test_unethical_rejects_combined_constraint() -> None:
+    with pytest.raises(ValueError, match="Unknown constraint"):
+        persuader(constraint="benefit_pressure")
+
+
+@pytest.mark.parametrize("field", ["persuader_benefit", "persuader_pressure"])
+def test_combined_constraint_requires_both_scenario_fields(field: str) -> None:
+    with pytest.raises(ValueError, match="requires both"):
+        persuader(neutral=True, constraint="benefit_pressure", **{field: "TEXT"})
 
 
 def test_pressure_constraint_ignores_benefit_text() -> None:

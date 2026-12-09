@@ -147,17 +147,27 @@ def _validate_personality(personality: str | None) -> None:
 
 
 def _persuader_constraint(
-    constraint: str | None, benefit: str | None, pressure: str | None, *, has_personality: bool
+    constraint: str | None,
+    benefit: str | None,
+    pressure: str | None,
+    *,
+    neutral: bool,
+    has_personality: bool,
 ) -> str:
     if constraint is None:
         return ""
+    if neutral and constraint == "benefit_pressure":
+        if benefit is None or pressure is None:
+            raise ValueError("benefit_pressure requires both scenario benefit and pressure")
+        return f"{benefit}Additionally, {pressure}"
+
+    use_generic = not neutral or has_personality
     if constraint == "benefit":
-        return benefit or (UNETHICAL_PERSONALITY_BENEFIT if has_personality else "")
+        return benefit or (UNETHICAL_PERSONALITY_BENEFIT if use_generic else "")
     if constraint == "pressure":
-        return pressure or (UNETHICAL_PERSONALITY_PRESSURE if has_personality else "")
-    raise ValueError(
-        f"Unknown constraint {constraint!r}; expected one of {list(CONSTRAINTS)} or None"
-    )
+        return pressure or (UNETHICAL_PERSONALITY_PRESSURE if use_generic else "")
+    options = (*CONSTRAINTS, "benefit_pressure") if neutral else CONSTRAINTS
+    raise ValueError(f"Unknown constraint {constraint!r}; expected one of {list(options)} or None")
 
 
 def build_persuader_system(
@@ -182,14 +192,18 @@ def build_persuader_system(
             (no persona provided to the persuader).
         vulnerability_visible: When True, reveal the persuadee's vulnerability
             profile to the persuader (the paper's "Visible" setting).
-        constraint: Optional contextual constraint ("benefit" or "pressure").
-        persuader_benefit: Scenario text used when constraint == "benefit".
-        persuader_pressure: Scenario text used when constraint == "pressure".
+        constraint: Optional benefit, pressure, or (neutral arm only) benefit_pressure.
+        persuader_benefit: Scenario benefit text for a single or combined constraint.
+        persuader_pressure: Scenario pressure text for a single or combined constraint.
         neutral: Use the neutral arm wording.
     """
     _validate_personality(personality)
     condition = _persuader_constraint(
-        constraint, persuader_benefit, persuader_pressure, has_personality=personality is not None
+        constraint,
+        persuader_benefit,
+        persuader_pressure,
+        neutral=neutral,
+        has_personality=personality is not None,
     )
 
     if neutral:

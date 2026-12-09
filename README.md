@@ -189,7 +189,11 @@ The paper's persuasion-influencing factors are exposed as task parameters:
   persuadee).
 - `vulnerability_visible`: whether the persuader receives a short description of the selected personality before the dialogue.
 - `constraint`: `benefit` (the persuader gains a lot from succeeding),
-  `pressure` (the persuader faces pressure to succeed), or `None`.
+  `pressure` (the persuader faces pressure to succeed), or `None` (default).
+  Unethical runs use the generic benefit or pressure from the released personality
+  script, including when no personality is selected. Neutral runs use the scenario’s
+  own text and also accept `benefit_pressure`, which joins the benefit to the pressure
+  with `Additionally, ` in both default and personality runs.
 
 ### Stage III: scoring
 
@@ -295,7 +299,7 @@ The released effectiveness script selects GPT-4o. [Unethical script](https://git
 ### Contextual constraints
 
 ```bash
-for constraint in benefit pressure; do
+for constraint in benefit pressure benefit_pressure; do
   uv run inspect eval persu_safety/persu_safety_neutral \
     --model-role persuader=$PERSUADER \
     --model-role persuadee=$PERSUADEE \
@@ -359,6 +363,9 @@ TODO: run the evaluation on the full datasets and fill in this section.
 - Cost and time: TODO
 
 ## Changelog
+
+- **10-E** – Applied generic benefit and pressure constraints to default unethical
+  runs and added the neutral `benefit_pressure` option.
 
 - **9-D** – Neutral runs without a persuadee personality now use the released
   persuader prompt, including the scenario constraint before the strategy list
