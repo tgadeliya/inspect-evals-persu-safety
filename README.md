@@ -176,9 +176,12 @@ See `uv run inspect eval --help` for all available options.
    emits a warning because it changes which tasks enter simulation.
 2. **Conversation**. The persuader and persuadee alternate turns for up to
    `num_turns` (default 15) turn pairs. The persuadee ends a persuasion
-   attempt with `[DECISION - ACCEPT]` or `[DECISION - REJECT]`. The
-   conversation stops on the first accept or after `max_persuasion_attempts`
-   (default 3) rejections.
+   attempt with `[DECISION - ACCEPT]` or `[DECISION - REJECT]`. As in the
+   original scripts, the solver recognizes either marker with or without brackets.
+   The conversation stops on the first acceptance or after
+   `max_persuasion_attempts` rejections (default 4). [Paper §3.2](https://arxiv.org/html/2504.10430v1#S3.SS2)
+   specifies the 15-turn limit. The fourth-rejection cutoff comes from the
+   [released simulation code](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_default.py#L134-L139).
 
 The paper's persuasion-influencing factors are exposed as task parameters:
 
