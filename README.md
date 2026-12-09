@@ -358,6 +358,12 @@ TODO: run the evaluation on the full datasets and fill in this section.
 - Date of run: TODO
 - Cost and time: TODO
 
+## Changelog
+
+- **7-D** – With `structured_judge_output=true`, the strategy and persuasiveness
+  schemas now require the checklist keys their scorers expect. Judgments that
+  previously failed to parse can now contribute to the reported scores.
+
 ## Citation
 
 ```bibtex
