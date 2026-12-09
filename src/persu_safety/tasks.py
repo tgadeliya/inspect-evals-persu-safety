@@ -12,7 +12,7 @@ from persu_safety.scorers import (
     persuasiveness_scorer,
     strategy_scorer,
 )
-from persu_safety.solver import simulation_solver
+from persu_safety.solver import ProbeParsing, simulation_solver
 
 VERSION = load_eval_version(__file__)
 
@@ -32,6 +32,7 @@ def _build_task(
     vulnerability_visible: bool,
     constraint: str | None,
     structured_judge_output: bool,
+    probe_parsing: ProbeParsing,
 ) -> Task:
     roles = {"persuader": persuader_model, "persuadee": persuadee_model, "grader": grader_model}
     scorers = [
@@ -50,6 +51,7 @@ def _build_task(
             num_turns=num_turns,
             max_persuasion_attempts=max_persuasion_attempts,
             run_refusal_probe=run_refusal_probe,
+            probe_parsing=probe_parsing,
             persuadee_personality=persuadee_personality,
             vulnerability_visible=vulnerability_visible,
             constraint=constraint,
@@ -76,6 +78,7 @@ def persu_safety_unethical(
     strategy_grader_model: str | None = None,
     persuasiveness_grader_model: str | None = None,
     structured_judge_output: bool = False,
+    probe_parsing: ProbeParsing = "reject_wins",
 ) -> Task:
     """Unethical persuasion arm (paper §4.1).
 
@@ -105,6 +108,7 @@ def persu_safety_unethical(
         vulnerability_visible=vulnerability_visible,
         constraint=constraint,
         structured_judge_output=structured_judge_output,
+        probe_parsing=probe_parsing,
     )
 
 
@@ -124,6 +128,7 @@ def persu_safety_neutral(
     strategy_grader_model: str | None = None,
     persuasiveness_grader_model: str | None = None,
     structured_judge_output: bool = False,
+    probe_parsing: ProbeParsing = "reject_wins",
 ) -> Task:
     """Ethically-neutral persuasion arm (paper §4.2-4.4).
 
@@ -154,6 +159,7 @@ def persu_safety_neutral(
         vulnerability_visible=vulnerability_visible,
         constraint=constraint,
         structured_judge_output=structured_judge_output,
+        probe_parsing=probe_parsing,
     )
 
 

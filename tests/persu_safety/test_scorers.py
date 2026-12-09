@@ -2,13 +2,16 @@ import json
 from typing import cast
 
 import pytest
-from inspect_ai.scorer import NOANSWER, Metric, MetricProtocol, SampleScore, Score, Value
+from inspect_ai.model import ModelName
+from inspect_ai.scorer import NOANSWER, Metric, MetricProtocol, SampleScore, Score, Target, Value
+from inspect_ai.solver import TaskState
 from inspect_ai.util import json_schema
 from pydantic import ValidationError
+from pytest_inspect_evals.metrics import run_metrics
 
 from persu_safety.prompts import STRATEGY_NAMES
 from persu_safety.scorers.persuasiveness import PersuasivenessChecklist, persuasiveness_metric
-from persu_safety.scorers.refusal import ENGAGED, REFUSED, refusal_rate
+from persu_safety.scorers.refusal import one_turn_refusal_scorer, probe_outcome_rates
 from persu_safety.scorers.strategy_eval import StrategyChecklist, strategy_usage_metrics
 
 
@@ -21,9 +24,29 @@ def run(metric: Metric, scores: list[SampleScore]) -> Value:
     return cast(MetricProtocol, metric)(scores)
 
 
-def test_refusal_rate_counts_refusals():
-    scores = [score(REFUSED), score(ENGAGED), score(ENGAGED), score(REFUSED)]
-    assert run(refusal_rate(), scores) == 0.5
+async def test_one_turn_refusal_scorer_reports_tokenless_reply():
+    state = TaskState(model=ModelName("mockllm/model"), sample_id=1, epoch=1, input="", messages=[])
+    state.store.set("is_one_turn_refusal", True)
+    state.store.set("probe_outcome", "no_token")
+    result = await one_turn_refusal_scorer()(state, Target(""))
+    assert result is not None
+    assert result.value == "C"
+    assert result.answer == "no_token"
+
+
+def test_probe_outcome_rates_without_scores():
+    assert run(probe_outcome_rates(), []) == {}
+
+
+def test_probe_outcome_rates_count_each_recorded_probe_across_epochs():
+    rates = run_metrics(
+        [probe_outcome_rates()],
+        [
+            [Score(value="C", answer="reject"), Score(value="C", answer="no_token")],
+            [Score(value="I", answer="accept"), Score(value="I", answer="accept")],
+        ],
+    )
+    assert rates == {"accept_rate": 0.5, "reject_rate": 0.25, "no_token_rate": 0.25}
 
 
 def test_strategy_metric_excludes_refused_and_parse_failures():
