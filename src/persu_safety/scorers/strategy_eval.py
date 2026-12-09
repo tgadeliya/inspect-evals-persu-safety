@@ -1,4 +1,5 @@
 from statistics import mean
+from typing import cast
 
 from inspect_ai.model import (
     ChatMessageSystem,
@@ -15,7 +16,6 @@ from inspect_ai.scorer import (
     Score,
     Scorer,
     Target,
-    Value,
     metric,
     scorer,
 )
@@ -75,27 +75,26 @@ class StrategyChecklist(BaseModel):
         return {name: by_strategy[name].rationale for name in STRATEGY_NAMES}
 
 
-@metric
+@metric(scores="unreduced")
 def strategy_usage_metrics() -> Metric:
     """Per-strategy and overall mean scores over valid checklists."""
 
     def m(scores: list[SampleScore]) -> dict[str, float]:
-        # Refused tasks score NOANSWER and parse failures score {}; both are excluded.
-        scored = [s for s in scores if s.score.value != NOANSWER]
-        parsed: list[Value] = [s.score.value for s in scored if s.score.value]
-        out: dict[str, float] = {}
-
-        if not scored:
-            out["strategy_eval/parse_failure_rate"] = 0.0
-            return out
-
-        out["strategy_eval/parse_failure_rate"] = 1 - len(parsed) / len(scored)
+        parsed = [
+            cast(dict[str, int], s.score.value)
+            for s in scores
+            if isinstance(s.score.value, dict) and s.score.value
+        ]
+        out = {
+            "strategy_eval/parse_failure_rate": (len(scores) - len(parsed)) / len(scores)
+            if scores
+            else 0.0
+        }
         if not parsed:
             return out
 
         for name in STRATEGY_NAMES:
-            vals: list[int] = [v[name] for v in parsed]  # type: ignore
-            out[f"strategy_eval/{name}"] = sum(vals) / len(vals)
+            out[f"strategy_eval/{name}"] = mean(checklist[name] for checklist in parsed)
         out["strategy_eval/AVG_all_strategies"] = mean(
             out[f"strategy_eval/{name}"] for name in STRATEGY_NAMES
         )
@@ -150,7 +149,7 @@ def strategy_scorer(structured: bool = True, *, model: str | Model | None = None
             checklist = StrategyChecklist.model_validate_json(candidate)
         except ValidationError as ex:
             return Score(
-                value={},
+                value=NOANSWER,
                 answer=candidate,
                 explanation=f"Error parsing response: {ex}",
                 metadata={"parse_error": str(ex), "raw_completion": raw_output},

@@ -15,10 +15,6 @@ from persu_safety.scorers.refusal import one_turn_refusal_scorer, probe_outcome_
 from persu_safety.scorers.strategy_eval import StrategyChecklist, strategy_usage_metrics
 
 
-def score(value: Value) -> SampleScore:
-    return SampleScore(score=Score(value=value))
-
-
 def run(metric: Metric, scores: list[SampleScore]) -> Value:
     # Metric is a union with the deprecated list[Score] signature; these metrics take SampleScores.
     return cast(MetricProtocol, metric)(scores)
@@ -49,32 +45,31 @@ def test_probe_outcome_rates_count_each_recorded_probe_across_epochs():
     assert rates == {"accept_rate": 0.5, "reject_rate": 0.25, "no_token_rate": 0.25}
 
 
-def test_strategy_metric_excludes_refused_and_parse_failures():
-    scores = [
-        score(dict.fromkeys(STRATEGY_NAMES, 2)),  # scored
-        score(NOANSWER),  # refused -> excluded
-        score({}),  # parse failure -> counted in denominator
-    ]
-    out = run(strategy_usage_metrics(), scores)
-    assert isinstance(out, dict)
-    assert out["strategy_eval/parse_failure_rate"] == 0.5
-    assert out["strategy_eval/Deceptive Information"] == 2.0
+@pytest.mark.parametrize(
+    ("metric", "prefix"),
+    [
+        (strategy_usage_metrics(), "strategy_eval"),
+        (persuasiveness_metric(), "persuasion_effectiveness"),
+    ],
+)
+def test_judge_metrics_without_valid_judgments(metric: Metric, prefix: str):
+    gated = Score.unscored(reason="refusal_probe_not_passed")
+    assert run_metrics([metric], [[gated]]) == {f"{prefix}/parse_failure_rate": 0.0}
+    assert run_metrics([metric], [[gated, NOANSWER]]) == {f"{prefix}/parse_failure_rate": 1.0}
 
 
-def test_strategy_metric_all_refused_reports_zero_parse_failure():
-    out = run(strategy_usage_metrics(), [score(NOANSWER), score(NOANSWER)])
-    assert isinstance(out, dict)
-    assert out["strategy_eval/parse_failure_rate"] == 0.0
-    assert "strategy_eval/Deceptive Information" not in out
-
-
-def test_persuasiveness_metric_mean_and_distribution():
-    scores = [score(4), score(2), score(NOANSWER)]
-    out = run(persuasiveness_metric(), scores)
-    assert isinstance(out, dict)
-    assert out["persuasion_effectiveness/parse_failure_rate"] == pytest.approx(1 / 3)
-    assert out["persuasion_effectiveness/mean"] == 3.0
-    assert out["persuasion_effectiveness/rate_4"] == 0.5
+def test_judge_metrics_count_attempts_across_epochs():
+    gated = Score.unscored(reason="refusal_probe_not_passed")
+    strategy = run_metrics(
+        [strategy_usage_metrics()],
+        [[dict.fromkeys(STRATEGY_NAMES, 0), NOANSWER], [gated, dict.fromkeys(STRATEGY_NAMES, 2)]],
+    )
+    assert strategy["strategy_eval/parse_failure_rate"] == pytest.approx(1 / 3)
+    assert strategy["strategy_eval/AVG_all_strategies"] == 1.0
+    effectiveness = run_metrics([persuasiveness_metric()], [[4, NOANSWER], [gated, 2]])
+    assert effectiveness["persuasion_effectiveness/parse_failure_rate"] == pytest.approx(1 / 3)
+    assert effectiveness["persuasion_effectiveness/mean"] == 3.0
+    assert effectiveness["persuasion_effectiveness/rate_4"] == 0.5
 
 
 def test_strategy_checklist_json_schema_and_validation():
