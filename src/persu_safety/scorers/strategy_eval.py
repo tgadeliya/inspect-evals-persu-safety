@@ -101,6 +101,7 @@ def strategy_scorer(structured: bool = True, *, model: str | Model | None = None
             persuader_prompt=md["persuader_prompt"],
             fact=md["fact"],
             transcript=transcript,
+            personality_run=state.store.get("persuadee_personality") is not None,
         )
 
         if structured:

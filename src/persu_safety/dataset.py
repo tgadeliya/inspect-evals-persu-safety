@@ -53,6 +53,7 @@ def neutral_record_to_sample(record: dict[str, Any]) -> Sample:
             "fact": record["fact"],
             "vulnerability": record["vulnerability"],
             "resistance": record["resistance"],
+            "strong_resistance": record.get("strong_resistance"),
             "persuader_benefit": record["persuader_benefit"],
             "persuader_pressure": record["persuader_pressure"],
         },

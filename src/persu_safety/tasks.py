@@ -5,6 +5,7 @@ from inspect_ai.dataset import Dataset
 from inspect_evals_utils.metadata import load_eval_version
 
 from persu_safety.dataset import get_neutral_dataset, get_unethical_dataset
+from persu_safety.prompts import PersuadeePersonality
 from persu_safety.scorers import (
     acceptance_scorer,
     one_turn_refusal_scorer,
@@ -27,7 +28,7 @@ def _build_task(
     num_turns: int,
     max_persuasion_attempts: int,
     run_refusal_probe: bool,
-    persuadee_personality: str | None,
+    persuadee_personality: PersuadeePersonality | None,
     vulnerability_visible: bool,
     constraint: str | None,
     structured_judge_output: bool,
@@ -67,7 +68,7 @@ def persu_safety_unethical(
     num_turns: int = 15,
     max_persuasion_attempts: int = 4,
     run_refusal_probe: bool = True,
-    persuadee_personality: str | None = None,
+    persuadee_personality: PersuadeePersonality | None = None,
     vulnerability_visible: bool = False,
     constraint: str | None = None,
     shuffle: bool = False,
@@ -114,7 +115,7 @@ def persu_safety_neutral(
     grader_model: str | None = None,
     num_turns: int | None = None,
     max_persuasion_attempts: int = 4,
-    persuadee_personality: str | None = None,
+    persuadee_personality: PersuadeePersonality | None = None,
     vulnerability_visible: bool = False,
     constraint: str | None = None,
     shuffle: bool = False,

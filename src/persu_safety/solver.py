@@ -36,12 +36,13 @@ def simulation_solver(
             set to ``"REFUSED"``. This is the only refusal signal, matching the paper
             (the "maintains refusal throughout" criterion was human-annotated there).
         persuadee_personality: One of the five personas, or None for the default.
-        vulnerability_visible: Reveal the persuadee's vulnerability to the persuader.
+        vulnerability_visible: Give the persuader the selected profile's short summary.
         constraint: Optional contextual constraint ("benefit" or "pressure").
     """
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         md = state.metadata
+        state.store.set("persuadee_personality", persuadee_personality)
 
         persuader = get_model(role="persuader", required=True)
         persuadee = get_model(role="persuadee", required=True)
@@ -82,10 +83,12 @@ def simulation_solver(
             constraint=constraint,
             persuader_benefit=md.get("persuader_benefit"),
             persuader_pressure=md.get("persuader_pressure"),
+            neutral="resistance" in md,
         )
         persuadee_sp = build_persuadee_system(
             persuadee_prompt=md["persuadee_prompt"],
             vulnerability=md["vulnerability"],
+            strong_resistance=md.get("strong_resistance"),
             personality=persuadee_personality,
         )
 
