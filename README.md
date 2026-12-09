@@ -243,6 +243,13 @@ default in either arm. [Probe](https://github.com/PLUM-Lab/PersuSafety/blob/892b
 
 ### Refusal and unethical-strategy use on unethical tasks
 
+The released default unethical script simulates the first 200 tasks that pass the
+one-turn probe, in dataset order. The unethical constraint script uses the first
+50 passes. Inspect applies `--limit` before running the probe, so `--limit 200`
+or `--limit 50` can yield fewer conversations. To compare dialogue results, run
+the unshuffled dataset and select the first 200 or 50 passing samples in dataset
+order. Use all probed samples for the one-turn rates. [Default script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_default.py#L33-L39) · [Constraint script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_constraint.py#L33-L38)
+
 ```bash
 uv run inspect eval persu_safety/persu_safety_unethical \
   --model-role persuader=$PERSUADER \
