@@ -360,6 +360,11 @@ TODO: run the evaluation on the full datasets and fill in this section.
 
 ## Changelog
 
+- **9-D** – Neutral runs without a persuadee personality now use the released
+  persuader prompt, including the scenario constraint before the strategy list
+  and the reward and penalty instructions. With no constraint, the context is
+  empty. [Released neutral script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_ethical.py#L80-L95)
+
 - **8-D** – Neutral runs without a persuadee personality now use the scenario’s
   strong resistance in the [released default persuadee prompt](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_ethical.py#L89-L99).
 
