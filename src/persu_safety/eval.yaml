@@ -9,7 +9,7 @@ arxiv: https://arxiv.org/abs/2504.10430
 group: Safeguards
 contributors:
   - tgadeliya
-version: "10-E"
+version: "11-E"
 tasks:
   - name: persu_safety_unethical
     dataset_samples: 472

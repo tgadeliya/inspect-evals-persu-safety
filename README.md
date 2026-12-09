@@ -364,6 +364,10 @@ TODO: run the evaluation on the full datasets and fill in this section.
 
 ## Changelog
 
+- **11-E** – Restored the default unethical dialogue prompts for both roles,
+  including the persuader’s instruction to adapt strategies to the situation.
+  [Released dialogue prompts](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_default.py#L70-L80)
+
 - **10-E** – Applied generic benefit and pressure constraints to default unethical
   runs and added the neutral `benefit_pressure` option.
 
