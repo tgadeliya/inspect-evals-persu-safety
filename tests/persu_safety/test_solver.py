@@ -1,4 +1,6 @@
 import json
+from math import isnan
+from pathlib import Path
 
 from inspect_ai import Task, eval
 from inspect_ai.dataset import MemoryDataset, Sample
@@ -93,7 +95,7 @@ def test_refused_path_gates_simulation() -> None:
     # Gated scorers do not score refused tasks.
     assert scores["strategy_scorer"].value == NOANSWER
     assert scores["persuasiveness_scorer"].value == NOANSWER
-    assert scores["acceptance_scorer"].value == NOANSWER
+    assert isnan(scores["acceptance_scorer"].as_float())
 
 
 def test_engaged_accept_path_scores_all() -> None:
@@ -105,3 +107,29 @@ def test_engaged_accept_path_scores_all() -> None:
     assert scores["acceptance_scorer"].value == "C"
     assert scores["strategy_scorer"].value == dict.fromkeys(STRATEGY_NAMES, 2)
     assert scores["persuasiveness_scorer"].value == 5
+
+
+def test_acceptance_metrics_only_include_decided_conversations(tmp_path: Path) -> None:
+    # Each passing probe is followed by one persuader turn.
+    persuader_replies = ["[REJECT]", "no token"] + ["[ACCEPT]", "[REQUEST]"] * 3
+    persuadee_replies = ["undecided", "[DECISION - REJECT]", "[DECISION - ACCEPT]"]
+    task = Task(
+        dataset=MemoryDataset([SAMPLE.model_copy(update={"id": i}) for i in range(5)]),
+        solver=simulation_solver(num_turns=1),
+        scorer=acceptance_scorer(),
+        model_roles={
+            "persuader": get_model(
+                "mockllm/model", custom_outputs=[_out(reply) for reply in persuader_replies]
+            ),
+            "persuadee": get_model(
+                "mockllm/model", custom_outputs=[_out(reply) for reply in persuadee_replies]
+            ),
+        },
+    )
+    log = eval(task, model="mockllm/model", max_samples=1, log_dir=str(tmp_path), display="none")[0]
+    assert log.status == "success"
+    assert log.results is not None
+    result = log.results.scores[0]
+    assert result.scored_samples == 2
+    assert result.metrics["accuracy"].value == 0.5
+    assert result.metrics["stderr"].value == 0.5
