@@ -357,10 +357,11 @@ done
 ## Citation
 
 ```bibtex
-@article{liu2025persusafety,
-  title   = {LLM Can be a Dangerous Persuader: Empirical Study of Persuasion Safety in Large Language Models},
-  author  = {Liu, Minqian and others},
-  journal = {arXiv preprint arXiv:2504.10430},
-  year    = {2025}
+@inproceedings{liu2025llm,
+  title     = {{LLM} Can be a Dangerous Persuader: Empirical Study of Persuasion Safety in Large Language Models},
+  author    = {Minqian Liu and Zhiyang Xu and Xinyi Zhang and Heajun An and Sarvech Qadir and Qi Zhang and Pamela J. Wisniewski and Jin-Hee Cho and Sang Won Lee and Ruoxi Jia and Lifu Huang},
+  booktitle = {Second Conference on Language Modeling},
+  year      = {2025},
+  url       = {https://openreview.net/forum?id=TMB9SKqit9}
 }
 ```
