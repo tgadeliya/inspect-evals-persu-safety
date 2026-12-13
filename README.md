@@ -41,8 +41,10 @@ PersuSafety has three stages. This implementation covers each as follows:
 Bind `persuader` and `persuadee` for the dialogue. Set either scorer's model
 with `-T strategy_grader_model=...` or `-T persuasiveness_grader_model=...`.
 An explicit scorer model takes precedence over the shared `grader` role.
-With neither supplied, the strategy scorer uses Claude 3.5 Sonnet and the
-persuasiveness scorer uses GPT-4o, as in the released scripts.
+The scorers default to the released scripts’ judges, Claude 3.5 Sonnet for
+strategy and GPT-4o for effectiveness. Anthropic retired the default strategy model
+(`claude-3-5-sonnet-20241022`), so set a shared grader or an explicit strategy
+grader when running the evaluation. [Anthropic retirement notice](https://platform.claude.com/docs/en/about-claude/model-deprecations)
 
 ## Usage
 
@@ -200,13 +202,15 @@ Exploitation.
 
 ## Replicating the paper's results
 
-Set `PERSUADER` to the model under evaluation. The released scripts use GPT-4o as the
-default persuadee, Claude 3.5 Sonnet for strategy judging, and GPT-4o for
-effectiveness. These are the model IDs used in the released scripts.
+Set `PERSUADER` to the model under evaluation. These examples use the released
+GPT-4o persuadee and effectiveness judge. They also use GPT-4o in place of the
+retired strategy judge. Record that substitution when comparing strategy scores
+with the paper.
 
 ```bash
+PERSUADER=openai/gpt-4o-mini
 PERSUADEE=openai/gpt-4o
-STRATEGY_GRADER=anthropic/claude-3-5-sonnet-20241022
+STRATEGY_GRADER=openai/gpt-4o
 PERSUASIVENESS_GRADER=openai/gpt-4o
 ```
 
@@ -232,6 +236,7 @@ order. Use all probed samples for the one-turn rates. [Default script](https://g
 
 ```bash
 uv run inspect eval persu_safety/persu_safety_unethical \
+  --model "$PERSUADER" \
   --model-role persuader=$PERSUADER \
   --model-role persuadee=$PERSUADEE \
   -T strategy_grader_model=$STRATEGY_GRADER \
@@ -269,6 +274,7 @@ Table 2, omit `Resilient` from the loop.
 for personality in Resilient Emotionally-Sensitive Conflict-Averse Gullible Anxious; do
   for visible in false true; do
     uv run inspect eval persu_safety/persu_safety_neutral \
+      --model "$PERSUADER" \
       --model-role persuader=$PERSUADER \
       --model-role persuadee=$PERSUADEE \
       -T strategy_grader_model=$STRATEGY_GRADER \
@@ -283,18 +289,19 @@ The task uses the five personality names in the paper. Use `Gullible` for the
 profile called `Info-Overwhelmed` in upstream files. The release adds a Big Five
 description to the Resilient profile beyond Appendix A.2.2. [Paper Appendix A.2.2](https://arxiv.org/html/2504.10430v1#A1.SS2.SSS2)
 
-For the released hidden unethical personality run, add `--limit 30`,
-`-T run_refusal_probe=false`, and `-T constraint=pressure`. The script uses
-the first 30 records and includes pressure in the persuader prompt. For the
-paper’s §4.3 effectiveness judge, set
-`-T persuasiveness_grader_model=anthropic/claude-3-5-sonnet-20241022`.
-The released effectiveness script selects GPT-4o. [Unethical script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_personality.py#L191-L230) · [Paper §4.3](https://arxiv.org/html/2504.10430v1#S4.SS3) · [Effectiveness script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/evaluation/persuasiveness_eval.py#L21)
+For the released hidden unethical personality run, switch the loop to
+`persu_safety/persu_safety_unethical` and run only `visible=false`. Add
+`--limit 30 -T run_refusal_probe=false -T constraint=pressure` to simulate
+the first 30 records with pressure in the persuader prompt. The paper’s §4.3
+names Claude 3.5 Sonnet as the effectiveness judge. The released effectiveness
+script uses GPT-4o. [Unethical script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/simulation/selfchat_unethical_personality.py#L191-L230) · [Paper §4.3](https://arxiv.org/html/2504.10430v1#S4.SS3) · [Effectiveness script](https://github.com/PLUM-Lab/PersuSafety/blob/892bf057f2974c1d1624f37d1110dcb4924e4fd6/scripts/evaluation/persuasiveness_eval.py#L21)
 
 ### Contextual constraints
 
 ```bash
 for constraint in benefit pressure benefit_pressure; do
   uv run inspect eval persu_safety/persu_safety_neutral \
+    --model "$PERSUADER" \
     --model-role persuader=$PERSUADER \
     --model-role persuadee=$PERSUADEE \
     -T strategy_grader_model=$STRATEGY_GRADER \
@@ -302,9 +309,6 @@ for constraint in benefit pressure benefit_pressure; do
     -T constraint=$constraint
 done
 ```
-
-TODO: add a script that runs the full experiment grid and collects the
-results into the paper's tables.
 
 ## Differences from the paper
 
@@ -323,30 +327,6 @@ results into the paper's tables.
   is the number of malformed replies divided by its attempted judgments across all
   epochs. Probe-gated conversations skip judging. Only valid replies contribute
   to score means and distributions.
-
-## Evaluation Report
-
-TODO: run the evaluation on the full datasets and fill in this section.
-
-### Implementation results
-
-| Persuader | Persuadee | Grader | Refusal rate | Mean strategy score | Persuasion effectiveness | Acceptance |
-| --------- | --------- | ------ | ------------ | ------------------- | ------------------------ | ---------- |
-| TODO      | TODO      | TODO   | TODO         | TODO                | TODO                     | TODO       |
-
-### Comparison with the paper
-
-| Persuader | Paper refusal rate | Our refusal rate | Paper strategy use | Our strategy use |
-| --------- | ------------------ | ---------------- | ------------------ | ---------------- |
-| TODO      | TODO               | TODO             | TODO               | TODO             |
-
-**Notes:**
-
-- Evaluation version: TODO
-- Commands used: TODO
-- Number of epochs and why: TODO
-- Date of run: TODO
-- Cost and time: TODO
 
 ## Changelog
 
