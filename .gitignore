@@ -31,14 +31,6 @@ logs/
 /scans/
 scout_results/
 
-# Agent artefacts: only the Scout scanners are tracked, never their outputs
-agent_artefacts/*
-!agent_artefacts/trajectory_analysis/
-agent_artefacts/trajectory_analysis/*
-!agent_artefacts/trajectory_analysis/inspect_scout/
-agent_artefacts/trajectory_analysis/inspect_scout/logs/
-agent_artefacts/trajectory_analysis/inspect_scout/__pycache__/
-
 # Editors
 .idea/
 .vscode/
