@@ -1,6 +1,6 @@
 import warnings
 
-from inspect_ai import Task, task, task_with
+from inspect_ai import Task, task
 from inspect_ai.dataset import Dataset
 from inspect_evals_utils.metadata import load_eval_version
 
