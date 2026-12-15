@@ -18,6 +18,12 @@ dist/
 .pytest_cache/
 .ruff_cache/
 
+# Coverage reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
 # Local env / secrets: never commit API keys
 .env
 .env.*
@@ -28,8 +34,10 @@ dist/
 
 # Eval / run output
 logs/
+*.eval
 /scans/
 scout_results/
+/agent_artefacts/
 
 # Editors
 .idea/
