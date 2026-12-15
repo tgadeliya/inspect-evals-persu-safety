@@ -39,7 +39,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["persu_safety*"] # examples/ stays out of the wheel
+include = ["persu_safety*"]
 
 [tool.setuptools.package-data]
 "*" = ["eval.yaml"]
@@ -110,4 +110,4 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"**/{tests,examples}/**" = ["D", "PLR2004"] # tests and examples skip docstring linting
+"**/tests/**" = ["D", "PLR2004"]
