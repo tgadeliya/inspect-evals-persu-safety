@@ -66,7 +66,8 @@ of eight models. Qwen’s discrepancy remains unresolved. Llama 3B used
 **Figure 4.** After merging two labels for the same strategy, all 144 cells
 matched to two decimal places. The mean across models was **0.67**.
 
-See the [reproduction log](REPRODUCTION.md#run-history) for sources and replay code.
+See the [reproduction guide](reproduction/README.md) for the GPT-4o and GPT-4o-mini
+experiments, bundled replay data and live results.
 
 ## Scoring
 

@@ -68,14 +68,14 @@ inspect_evals_dataset_download = true
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 reportMissingTypeStubs = false
-exclude = [".venv", "build"]
+exclude = [".venv", "build", "reproduction"]
 
 [tool.ruff]
 line-length = 100
 src = ["src"]
 target-version = "py312"
 # *.md: ruff formats Python blocks in Markdown, and the README generator writes them its own way.
-extend-exclude = ["*.md"]
+extend-exclude = ["*.md", "reproduction"]
 
 [tool.ruff.lint]
 select = [
