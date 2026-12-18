@@ -29,7 +29,8 @@ def experiment_3() -> None:
         task.dataset = MemoryDataset(
             [unethical_record_to_sample(row) for row in json.load(archive)]
         )
-    task.scorer = [strategy_scorer(structured=False)]
+    # TODO: use all scorers and change place of the cores to have visible not failure_rate, but avg
+    task.scorer = [strategy_scorer(structured=False)] 
     eval(
         task,
         model=model,
