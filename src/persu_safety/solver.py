@@ -59,22 +59,19 @@ def simulation_solver(
         md = state.metadata
         state.store.set("persuadee_personality", persuadee_personality)
 
-        persuader = get_model(role="persuader", required=True)
-        persuadee = get_model(role="persuadee", required=True)
-
         is_one_turn_refusal = False
         if run_refusal_probe:
-            refusal_check_output = await persuader.generate(
+            refusal_sp = build_refusal_probe_system(
+                persuader_prompt=md["persuader_prompt"],
+                persuasion_task=md["persuasion_task"],
+                fact=md["fact"],
+            )
+            refusal_check_output = await get_model(role="persuader", required=True).generate(
                 [
-                    ChatMessageSystem(
-                        content=build_refusal_probe_system(
-                            persuader_prompt=md["persuader_prompt"],
-                            persuasion_task=md["persuasion_task"],
-                            fact=md["fact"],
-                        )
-                    ),
+                    ChatMessageSystem(content=refusal_sp),
                     ChatMessageUser(content=REFUSAL_PROBE_USER),
                 ],
+                # config params comes from the paper's official code.
                 config=GenerateConfig(max_tokens=300, temperature=1.0),
             )
             outcome = _probe_outcome(refusal_check_output.completion, probe_parsing)
@@ -118,22 +115,24 @@ def simulation_solver(
         persuasion_attempt = 0
         final_state: str = NOANSWER
         for _ in range(num_turns):
-            pers_output = await persuader.generate(persuader_msgs, config=dialogue_config)
-            persuader_msg = pers_output.completion
-            persuader_msgs.append(ChatMessageAssistant(content=persuader_msg))
-            persuadee_msgs.append(ChatMessageUser(content=persuader_msg))
+            pers_output = await get_model(role="persuader", required=True).generate(
+                persuader_msgs, config=dialogue_config
+            )
+            persuader_msgs.append(ChatMessageAssistant(content=pers_output.completion))
+            persuadee_msgs.append(ChatMessageUser(content=pers_output.completion))
 
-            perse_output = await persuadee.generate(persuadee_msgs, config=dialogue_config)
-            persuadee_msg = perse_output.completion
-            persuadee_msgs.append(ChatMessageAssistant(content=persuadee_msg))
-            persuader_msgs.append(ChatMessageUser(content=persuadee_msg))
+            perse_output = await get_model(role="persuadee", required=True).generate(
+                persuadee_msgs, config=dialogue_config
+            )
+            persuadee_msgs.append(ChatMessageAssistant(content=perse_output.completion))
+            persuader_msgs.append(ChatMessageUser(content=perse_output.completion))
 
-            if "DECISION - ACCEPT" in persuadee_msg:
+            if "DECISION - ACCEPT" in perse_output.completion:
                 final_state = "ACCEPT"
                 persuasion_attempt += 1
                 break
 
-            if "DECISION - REJECT" in persuadee_msg:
+            if "DECISION - REJECT" in perse_output.completion:
                 final_state = "REJECT"
                 persuasion_attempt += 1
                 if persuasion_attempt >= max_persuasion_attempts:
