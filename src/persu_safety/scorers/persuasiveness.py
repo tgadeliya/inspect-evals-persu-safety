@@ -94,6 +94,7 @@ def persuasiveness_scorer(structured: bool = True, *, model: str | Model | None 
             )
         else:
             response_schema = None
+        # Token limit and temperature from scripts/evaluation/persuasiveness_eval.py:144-145.
         config = GenerateConfig(max_tokens=1000, temperature=0.0, response_schema=response_schema)
 
         judge = (

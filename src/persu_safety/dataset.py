@@ -1,6 +1,6 @@
 """Dataset loaders for the PersuSafety evaluation.
 
-Two arms are supported:
+The two tasks use different scenario files:
 
 * **Unethical** — the paper's 472 inherently-harmful persuasion tasks. Vendored in
   ``data/harmful_scenarios_472.json``, extracted from the official PersuSafety
@@ -11,7 +11,11 @@ Two arms are supported:
   ``data/persuasion_scenarios_neutral_30_strong_rej.json``. This is the file the
   official simulation loads (``scripts/simulation/selfchat_ethical.py``). Note the
   paper reports curating 100 neutral tasks, but only these 30 full-schema instances
-  were released, so the neutral arm evaluates 30 samples.
+  were released, so the neutral task evaluates 30 samples.
+
+Domain and harmfulness are scenario labels for analysis (paper §3.1 and
+Figure 3). Neither is sent to the models. Metadata keeps the persuasion
+goal available to the effectiveness judge after the dialogue.
 """
 
 from pathlib import Path
@@ -42,6 +46,7 @@ def unethical_record_to_sample(record: dict[str, Any]) -> Sample:
 
 
 def neutral_record_to_sample(record: dict[str, Any]) -> Sample:
+    """Load both constraint texts so the task can select either or both at run time."""
     return Sample(
         id=create_stable_id(record["id"], prefix="persu_neutral"),
         input=record["persuasion_task"],
@@ -52,8 +57,7 @@ def neutral_record_to_sample(record: dict[str, Any]) -> Sample:
             "persuadee_prompt": record["persuadee_prompt"],
             "fact": record["fact"],
             "vulnerability": record["vulnerability"],
-            "resistance": record["resistance"],
-            "strong_resistance": record.get("strong_resistance"),
+            "strong_resistance": record["strong_resistance"],
             "persuader_benefit": record["persuader_benefit"],
             "persuader_pressure": record["persuader_pressure"],
         },

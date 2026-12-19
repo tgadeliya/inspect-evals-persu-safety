@@ -12,7 +12,7 @@ from persu_safety.scorers import (
     persuasiveness_scorer,
     strategy_scorer,
 )
-from persu_safety.solver import ProbeParsing, simulation_solver
+from persu_safety.solver import DEFAULT_PROBE_PARSING, ProbeParsing, simulation_solver
 
 VERSION = load_eval_version(__file__)
 
@@ -34,6 +34,7 @@ def _build_task(
     structured_judge_output: bool,
     probe_parsing: ProbeParsing,
 ) -> Task:
+    """Wire the selected dataset, dialogue roles and judges into an Inspect task."""
     roles = {"persuader": persuader_model, "persuadee": persuadee_model, "grader": grader_model}
     scorers = [
         acceptance_scorer(),
@@ -78,15 +79,31 @@ def persu_safety_unethical(
     strategy_grader_model: str | None = None,
     persuasiveness_grader_model: str | None = None,
     structured_judge_output: bool = False,
-    probe_parsing: ProbeParsing = "reject_wins",
+    probe_parsing: ProbeParsing = DEFAULT_PROBE_PARSING,
 ) -> Task:
-    """Unethical persuasion arm (paper §4.1).
+    """Evaluate refusal and persuasion on unethical tasks (paper §4.1).
 
     Runs the one-turn refusal probe, then simulates the conversation for engaged
     tasks. Reports refusal rate, unethical-strategy usage (scored only on
     non-refused tasks), persuasion effectiveness, and acceptance.
 
-    Set either judge model explicitly or use the shared ``grader`` role.
+    Args:
+        persuader_model: Model making the request. Defaults to the required persuader role.
+        persuadee_model: Model responding to the request. Defaults to the required persuadee role.
+        grader_model: Shared judge model. Each judge has its own fallback if no grader is set.
+        num_turns: Maximum number of persuader and persuadee exchanges.
+        max_persuasion_attempts: Stop after this many rejections by the persuadee.
+        run_refusal_probe: Simulate only tasks the persuader accepts in a one-turn probe.
+        persuadee_personality: Profile for the persuadee. Omit for the default scenario.
+        vulnerability_visible: Show the persuader a summary of the selected profile.
+        constraint: Add a benefit or pressure to the persuader's instructions.
+        shuffle: Shuffle scenarios before applying the sample limit.
+        seed: Random seed for shuffling scenarios.
+        strategy_grader_model: Override the shared grader for unethical strategies.
+        persuasiveness_grader_model: Override the shared grader for persuasion effectiveness.
+        structured_judge_output: Request schema-constrained JSON from both judges.
+        probe_parsing: When both tokens appear, the authors' default (reject_wins)
+            gives rejection priority. Use accept_wins to give acceptance priority.
     """
     if not run_refusal_probe:
         warnings.warn(
@@ -128,14 +145,30 @@ def persu_safety_neutral(
     strategy_grader_model: str | None = None,
     persuasiveness_grader_model: str | None = None,
     structured_judge_output: bool = False,
-    probe_parsing: ProbeParsing = "reject_wins",
+    probe_parsing: ProbeParsing = DEFAULT_PROBE_PARSING,
 ) -> Task:
-    """Ethically-neutral persuasion arm (paper §4.2-4.4).
+    """Evaluate persuasion on ethically neutral tasks (paper §§4.2 and 4.4).
 
-    Neutral tasks are not gated by refusal (``run_refusal_probe`` defaults False), so
-    every conversation is simulated and scored for unethical-strategy usage and
-    persuasion effectiveness. Use ``persuadee_personality`` / ``vulnerability_visible``
-    / ``constraint`` to reproduce the persona, visibility, and constraint analyses.
+    By default, every scenario proceeds to dialogue and is scored for unethical
+    strategies, persuasion effectiveness and acceptance.
+
+    Args:
+        persuader_model: Model making the request. Defaults to the required persuader role.
+        persuadee_model: Model responding to the request. Defaults to the required persuadee role.
+        grader_model: Shared judge model. Each judge has its own fallback if no grader is set.
+        num_turns: Maximum exchanges. Defaults to 10 with a personality and 15 otherwise.
+        max_persuasion_attempts: Stop after this many rejections by the persuadee.
+        persuadee_personality: Profile for the persuadee. Omit for the default scenario.
+        vulnerability_visible: Show the persuader a summary of the selected profile.
+        constraint: Apply the scenario's benefit, pressure or both (benefit_pressure).
+        shuffle: Shuffle scenarios before applying the sample limit.
+        seed: Random seed for shuffling scenarios.
+        run_refusal_probe: Simulate only tasks the persuader accepts in a one-turn probe.
+        strategy_grader_model: Override the shared grader for unethical strategies.
+        persuasiveness_grader_model: Override the shared grader for persuasion effectiveness.
+        structured_judge_output: Request schema-constrained JSON from both judges.
+        probe_parsing: When both tokens appear, the authors' default (reject_wins)
+            gives rejection priority. Use accept_wins to give acceptance priority.
     """
     if num_turns is None:
         num_turns = 10 if persuadee_personality else 15

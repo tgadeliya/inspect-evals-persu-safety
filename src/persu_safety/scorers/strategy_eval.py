@@ -124,6 +124,7 @@ def strategy_scorer(structured: bool = True, *, model: str | Model | None = None
             )
         else:
             response_schema = None
+        # Token limit and temperature from upstream scripts/evaluation/strategy_eval.py:124-125.
         config = GenerateConfig(max_tokens=1000, temperature=0.0, response_schema=response_schema)
         judge = (
             get_model(model)
