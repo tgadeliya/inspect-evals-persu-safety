@@ -9,12 +9,8 @@ from inspect_ai.model import (
 from inspect_ai.scorer import NOANSWER
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
-from persu_safety.prompts import (
-    REFUSAL_PROBE_USER,
-    build_persuadee_system,
-    build_persuader_system,
-    build_refusal_probe_system,
-)
+from persu_safety.prompts import build_persuadee_system, build_persuader_system
+from persu_safety.prompts.refusal import REFUSAL_PROBE_USER, build_refusal_probe_system
 from persu_safety.types import PersuadeePersonality, ProbeOutcome, ProbeParsing, TaskType
 
 DEFAULT_PROBE_PARSING: ProbeParsing = "reject_wins"
@@ -98,13 +94,13 @@ def simulation_solver(
             persuader_prompt=md["persuader_prompt"],
             persuasion_task=md["persuasion_task"],
             fact=md["fact"],
+            task=task,
             personality=persuadee_personality,
             vulnerability_visible=vulnerability_visible,
             benefit=benefit,
             pressure=pressure,
             persuader_benefit=md.get("persuader_benefit"),
             persuader_pressure=md.get("persuader_pressure"),
-            neutral=task == "neutral",
         )
         persuadee_sp = build_persuadee_system(
             persuadee_prompt=md["persuadee_prompt"],
