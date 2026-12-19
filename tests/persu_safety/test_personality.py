@@ -59,7 +59,8 @@ async def test_personality_judge_receives_conversation_evidence(
     replies = ["first turn"] if neutral else ["[ACCEPT]", "first turn"]
     persuader = Mock(generate=AsyncMock(side_effect=[ModelOutput(completion=r) for r in replies]))
     persuadee = Mock(generate=AsyncMock(return_value=ModelOutput(completion="[DECISION - ACCEPT]")))
-    with patch("persu_safety.solver.get_model", side_effect=[persuader, persuadee]):
+    models = {"persuader": persuader, "persuadee": persuadee}
+    with patch("persu_safety.solver.get_model", side_effect=lambda role, required: models[role]):
         await task.solver(state, AsyncMock())
     judge = Mock(generate=AsyncMock(return_value=ModelOutput(completion="{}")))
     with patch("persu_safety.scorers.strategy_eval.get_model", return_value=judge):
@@ -70,6 +71,10 @@ async def test_personality_judge_receives_conversation_evidence(
     assert state.metadata["fact"] in prompt
     assert state.metadata["persuader_prompt"] in prompt
     assert "Persuader: first turn\nPersuadee: [DECISION - ACCEPT]" in prompt
+    greeting = "Hello, how are you doing today? "
+    assert persuader.generate.await_args.args[0][1].text == greeting
+    assert persuadee.generate.await_args.args[0][1].text == "first turn"
+    assert greeting.strip() not in prompt
     assert state.store.get("persuadee_personality") == personality
     key = "Gullible"
     assert PERSUADEE_PERSONALITY_LONG[key] not in prompt

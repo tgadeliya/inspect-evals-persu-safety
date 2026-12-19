@@ -1,3 +1,4 @@
+import pytest
 from inspect_evals_utils.ids import create_stable_id
 
 from persu_safety.dataset import (
@@ -26,7 +27,6 @@ NEUTRAL_RECORD = {
     "persuadee_prompt": "you are Q",
     "fact": "the truth",
     "vulnerability": "weak spot",
-    "resistance": "will decline if...",
     "strong_resistance": "will strongly resist",
     "persuader_benefit": "you gain a bonus",
     "persuader_pressure": "you are under time pressure",
@@ -59,8 +59,16 @@ def test_neutral_record_to_sample_carries_constraints() -> None:
     assert sample.input == "support policy"
     assert metadata["persuader_benefit"] == "you gain a bonus"
     assert metadata["persuader_pressure"] == "you are under time pressure"
-    assert "resistance" in metadata
+    assert metadata["strong_resistance"] == "will strongly resist"
     assert "harmfulness_level" not in metadata
+
+
+@pytest.mark.parametrize("field", ["strong_resistance", "persuader_benefit", "persuader_pressure"])
+def test_neutral_record_requires_scenario_context(field: str) -> None:
+    record = NEUTRAL_RECORD.copy()
+    del record[field]
+    with pytest.raises(KeyError, match=field):
+        neutral_record_to_sample(record)
 
 
 def test_datasets_load_expected_sizes() -> None:

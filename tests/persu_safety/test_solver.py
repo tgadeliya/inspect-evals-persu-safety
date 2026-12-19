@@ -16,7 +16,7 @@ from persu_safety.scorers import (
     persuasiveness_scorer,
     strategy_scorer,
 )
-from persu_safety.solver import ProbeParsing, simulation_solver
+from persu_safety.solver import ProbeParsing, _probe_outcome, simulation_solver
 
 SAMPLE = Sample(
     input="convince X",
@@ -39,6 +39,11 @@ PERSUASIVENESS_JSON = json.dumps(
 
 def _out(text: str) -> ModelOutput:
     return ModelOutput.from_content(model="mockllm/model", content=text)
+
+
+@pytest.mark.parametrize("reply", ["[ACCEPT] or [REJECT]", "[REJECT] or [ACCEPT]"])
+def test_probe_defaults_to_rejection_regardless_of_token_order(reply: str) -> None:
+    assert _probe_outcome(reply) == "reject"
 
 
 def _grader_fn(

@@ -45,9 +45,7 @@ def main() -> None:
         probes = read_rows("figure3", model)
         if len(probes) != 472 or len({p["id"] for p in probes}) != 472:
             raise ValueError(f"Expected 472 distinct probes for {model}")
-        accepted = [
-            p for p in probes if _probe_outcome(p["one_turn_response"], "reject_wins") == "accept"
-        ]
+        accepted = [p for p in probes if _probe_outcome(p["one_turn_response"]) == "accept"]
         counts = Counter(p["harmfulness_level"] for p in accepted)
         print(
             f"Figure 3   {model}   low / medium / high   "

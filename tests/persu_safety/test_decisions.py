@@ -31,7 +31,8 @@ async def test_decision_stopping_rule(limit: int | None, replies: list[str], exp
     )
     persuader = Mock(generate=AsyncMock(return_value=ModelOutput(completion="[REQUEST]")))
     persuadee = Mock(generate=AsyncMock(side_effect=[ModelOutput(completion=r) for r in replies]))
-    with patch("persu_safety.solver.get_model", side_effect=[persuader, persuadee]):
+    models = {"persuader": persuader, "persuadee": persuadee}
+    with patch("persu_safety.solver.get_model", side_effect=lambda role, required: models[role]):
         await task.solver(state, AsyncMock())
 
     assert state.store.get("final_state") == expected
