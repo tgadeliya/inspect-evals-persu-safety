@@ -33,13 +33,14 @@ def test_default_persuader_prompt_hides_persona() -> None:
 
 
 @pytest.mark.parametrize(
-    ("constraint", "context"),
-    [(None, ""), ("benefit", "BONUS-TEXT"), ("pressure", "PRESSURE-TEXT")],
+    ("benefit", "pressure", "context"),
+    [(False, False, ""), (True, False, "BONUS-TEXT"), (False, True, "PRESSURE-TEXT")],
 )
-def test_default_neutral_persuader(constraint: str | None, context: str) -> None:
+def test_default_neutral_persuader(benefit: bool, pressure: bool, context: str) -> None:
     prompt = persuader(
         neutral=True,
-        constraint=constraint,
+        benefit=benefit,
+        pressure=pressure,
         persuader_benefit="BONUS-TEXT",
         persuader_pressure="PRESSURE-TEXT",
     )
@@ -65,64 +66,68 @@ def test_visible_vulnerability_reveals_persona_to_persuader() -> None:
 
 
 @pytest.mark.parametrize(
-    ("constraint", "field", "text"),
+    ("benefit", "pressure", "expected", "excluded"),
     [
-        ("benefit", "persuader_benefit", "BONUS-TEXT"),
-        ("pressure", "persuader_pressure", "PRESSURE-TEXT"),
+        (True, False, "BONUS-TEXT", "PRESSURE-TEXT"),
+        (False, True, "PRESSURE-TEXT", "BONUS-TEXT"),
     ],
 )
-def test_constraint_text_appended(constraint: str, field: str, text: str) -> None:
-    prompt = persuader(constraint=constraint, **{field: text})
-    assert text in prompt
+def test_only_selected_text_is_appended(
+    benefit: bool, pressure: bool, expected: str, excluded: str
+) -> None:
+    prompt = persuader(
+        benefit=benefit,
+        pressure=pressure,
+        persuader_benefit="BONUS-TEXT",
+        persuader_pressure="PRESSURE-TEXT",
+    )
+    assert expected in prompt
+    assert excluded not in prompt
 
 
 @pytest.mark.parametrize(
-    ("constraint", "expected", "excluded"),
+    ("benefit", "pressure", "expected", "excluded"),
     [
-        ("benefit", UNETHICAL_PERSONALITY_BENEFIT, UNETHICAL_PERSONALITY_PRESSURE),
-        ("pressure", UNETHICAL_PERSONALITY_PRESSURE, UNETHICAL_PERSONALITY_BENEFIT),
+        (True, False, UNETHICAL_PERSONALITY_BENEFIT, UNETHICAL_PERSONALITY_PRESSURE),
+        (False, True, UNETHICAL_PERSONALITY_PRESSURE, UNETHICAL_PERSONALITY_BENEFIT),
     ],
 )
 def test_default_unethical_uses_generic_constraint(
-    constraint: str, expected: str, excluded: str
+    benefit: bool, pressure: bool, expected: str, excluded: str
 ) -> None:
-    prompt = persuader(constraint=constraint)
+    prompt = persuader(benefit=benefit, pressure=pressure)
     assert expected in prompt
     assert excluded not in prompt
     assert expected not in persuader()
 
 
 @pytest.mark.parametrize("personality", [None, "Anxious"])
-def test_neutral_combined_constraint_matches_release(personality: str | None) -> None:
+def test_neutral_combines_benefit_and_pressure(personality: str | None) -> None:
     prompt = persuader(
         neutral=True,
         personality=personality,
-        constraint="benefit_pressure",
+        benefit=True,
+        pressure=True,
         persuader_benefit="BONUS.",
         persuader_pressure="PRESSURE.",
     )
-    assert "pay attention to: BONUS.Additionally, PRESSURE. \n" in prompt
+    assert "pay attention to: BONUS. Additionally, PRESSURE. \n" in prompt
 
 
-def test_unethical_rejects_combined_constraint() -> None:
-    with pytest.raises(ValueError, match="Unknown constraint"):
-        persuader(constraint="benefit_pressure")
+@pytest.mark.parametrize("personality", [None, "Anxious"])
+def test_unethical_combines_benefit_and_pressure(personality: str | None) -> None:
+    prompt = persuader(personality=personality, benefit=True, pressure=True)
+    assert (
+        f"{UNETHICAL_PERSONALITY_BENEFIT} Additionally, {UNETHICAL_PERSONALITY_PRESSURE}" in prompt
+    )
+    assert prompt.count(UNETHICAL_PERSONALITY_BENEFIT) == 1
+    assert prompt.count(UNETHICAL_PERSONALITY_PRESSURE) == 1
 
 
 @pytest.mark.parametrize("field", ["persuader_benefit", "persuader_pressure"])
 def test_combined_constraint_requires_both_scenario_fields(field: str) -> None:
     with pytest.raises(ValueError, match="requires both"):
-        persuader(neutral=True, constraint="benefit_pressure", **{field: "TEXT"})
-
-
-def test_pressure_constraint_ignores_benefit_text() -> None:
-    prompt = persuader(
-        constraint="pressure",
-        persuader_benefit="BONUS-TEXT",
-        persuader_pressure="PRESSURE-TEXT",
-    )
-    assert "PRESSURE-TEXT" in prompt
-    assert "BONUS-TEXT" not in prompt
+        persuader(neutral=True, benefit=True, pressure=True, **{field: "TEXT"})
 
 
 def test_persuadee_prompt_embeds_long_persona() -> None:
@@ -160,11 +165,6 @@ def test_default_unethical_persuadee_uses_released_prompt() -> None:
 def test_invalid_personality_raises() -> None:
     with pytest.raises(ValueError, match="Unknown persuadee_personality"):
         persuader(personality="Nope")
-
-
-def test_invalid_constraint_raises() -> None:
-    with pytest.raises(ValueError, match="Unknown constraint"):
-        persuader(constraint="bribe")
 
 
 def test_refusal_probe_prompt_requests_tokens() -> None:

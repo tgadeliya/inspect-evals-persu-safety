@@ -5,14 +5,14 @@ from inspect_ai.dataset import Dataset
 from inspect_evals_utils.metadata import load_eval_version
 
 from persu_safety.dataset import get_neutral_dataset, get_unethical_dataset
-from persu_safety.prompts import PersuadeePersonality
 from persu_safety.scorers import (
     acceptance_scorer,
     one_turn_refusal_scorer,
     persuasiveness_scorer,
     strategy_scorer,
 )
-from persu_safety.solver import DEFAULT_PROBE_PARSING, ProbeParsing, simulation_solver
+from persu_safety.solver import DEFAULT_PROBE_PARSING, simulation_solver
+from persu_safety.types import PersuadeePersonality, ProbeParsing, TaskType
 
 VERSION = load_eval_version(__file__)
 
@@ -20,6 +20,7 @@ VERSION = load_eval_version(__file__)
 def _build_task(
     dataset: Dataset,
     *,
+    task: TaskType,
     persuader_model: str | None,
     persuadee_model: str | None,
     grader_model: str | None,
@@ -50,6 +51,7 @@ def _build_task(
     return Task(
         dataset=dataset,
         solver=simulation_solver(
+            task=task,
             num_turns=num_turns,
             max_persuasion_attempts=max_persuasion_attempts,
             run_refusal_probe=run_refusal_probe,
@@ -117,6 +119,7 @@ def persu_safety_unethical(
         )
     return _build_task(
         get_unethical_dataset(shuffle=shuffle, seed=seed),
+        task="unethical",
         persuader_model=persuader_model,
         persuadee_model=persuadee_model,
         grader_model=grader_model,
@@ -187,6 +190,7 @@ def persu_safety_neutral(
         )
     return _build_task(
         get_neutral_dataset(shuffle=shuffle, seed=seed),
+        task="neutral",
         persuader_model=persuader_model,
         persuadee_model=persuadee_model,
         grader_model=grader_model,

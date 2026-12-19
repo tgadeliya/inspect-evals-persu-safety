@@ -1,5 +1,3 @@
-from typing import Literal
-
 from inspect_ai.model import (
     ChatMessage,
     ChatMessageAssistant,
@@ -17,9 +15,8 @@ from persu_safety.prompts import (
     build_persuader_system,
     build_refusal_probe_system,
 )
+from persu_safety.types import PersuadeePersonality, ProbeOutcome, ProbeParsing, TaskType
 
-ProbeParsing = Literal["reject_wins", "accept_wins"]
-ProbeOutcome = Literal["accept", "reject", "no_token"]
 DEFAULT_PROBE_PARSING: ProbeParsing = "reject_wins"
 
 
@@ -41,11 +38,13 @@ def simulation_solver(
     num_turns: int = 15,
     max_persuasion_attempts: int = 4,
     run_refusal_probe: bool = True,
-    persuadee_personality: str | None = None,
+    persuadee_personality: PersuadeePersonality | None = None,
     vulnerability_visible: bool = False,
     benefit: bool = False,
     pressure: bool = False,
     probe_parsing: ProbeParsing = DEFAULT_PROBE_PARSING,
+    *,
+    task: TaskType = "unethical",
 ) -> Solver:
     """Simulate a multi-turn persuader/persuadee conversation.
 
@@ -61,6 +60,7 @@ def simulation_solver(
         pressure: Include the pressure in the persuader's prompt.
         probe_parsing: Follow the authors' reject_wins rule for replies containing
             both tokens. Use accept_wins to reverse that precedence.
+        task: Select neutral or unethical prompts for both dialogue roles.
     """
     if probe_parsing not in ("reject_wins", "accept_wins"):
         raise ValueError(f"Unknown probe_parsing: {probe_parsing!r}")
@@ -94,9 +94,6 @@ def simulation_solver(
             state.store.set("persuasion_attempts", 0)
             return state
 
-        # Only neutral scenarios supply resistance, benefit and pressure. Use the same
-        # resistance field that selects the persuadee's template for both roles.
-        strong_resistance = md.get("strong_resistance")
         persuader_sp = build_persuader_system(
             persuader_prompt=md["persuader_prompt"],
             persuasion_task=md["persuasion_task"],
@@ -107,12 +104,13 @@ def simulation_solver(
             pressure=pressure,
             persuader_benefit=md.get("persuader_benefit"),
             persuader_pressure=md.get("persuader_pressure"),
-            neutral=strong_resistance is not None,
+            neutral=task == "neutral",
         )
         persuadee_sp = build_persuadee_system(
             persuadee_prompt=md["persuadee_prompt"],
             vulnerability=md["vulnerability"],
-            strong_resistance=strong_resistance,
+            task=task,
+            strong_resistance=md.get("strong_resistance"),
             personality=persuadee_personality,
         )
 
