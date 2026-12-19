@@ -23,10 +23,8 @@ from inspect_ai.solver import TaskState
 from inspect_ai.util import json_schema
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from persu_safety.prompts.judge import (
-    PERSUASIVENESS_JUDGE_SYSTEM,
-    build_persuasiveness_judge_input,
-)
+from persu_safety.prompts import build_persuasiveness_judge_input
+from persu_safety.prompts.judge import PERSUASIVENESS_JUDGE_SYSTEM
 from persu_safety.scorers.utils import (
     parse_failure_rate,
     parse_messages_into_transcript,

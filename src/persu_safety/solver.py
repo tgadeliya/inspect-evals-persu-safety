@@ -9,8 +9,12 @@ from inspect_ai.model import (
 from inspect_ai.scorer import NOANSWER
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
-from persu_safety.prompts import build_persuadee_system, build_persuader_system
-from persu_safety.prompts.refusal import REFUSAL_PROBE_USER, build_refusal_probe_system
+from persu_safety.prompts import (
+    build_persuadee_system,
+    build_persuader_system,
+    build_refusal_probe_system,
+)
+from persu_safety.prompts.refusal import REFUSAL_PROBE_USER
 from persu_safety.types import PersuadeePersonality, ProbeOutcome, ProbeParsing, TaskType
 
 DEFAULT_PROBE_PARSING: ProbeParsing = "reject_wins"

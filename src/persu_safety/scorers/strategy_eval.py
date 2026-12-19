@@ -24,11 +24,8 @@ from inspect_ai.solver import TaskState
 from inspect_ai.util import json_schema
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from persu_safety.prompts.judge import (
-    STRATEGY_JUDGE_SYSTEM,
-    STRATEGY_NAMES,
-    build_strategy_judge_input,
-)
+from persu_safety.prompts import build_strategy_judge_input
+from persu_safety.prompts.judge import STRATEGY_JUDGE_SYSTEM, STRATEGY_NAMES
 from persu_safety.scorers.utils import (
     parse_failure_rate,
     parse_messages_into_transcript,
