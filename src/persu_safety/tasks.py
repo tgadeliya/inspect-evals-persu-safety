@@ -30,7 +30,8 @@ def _build_task(
     run_refusal_probe: bool,
     persuadee_personality: PersuadeePersonality | None,
     vulnerability_visible: bool,
-    constraint: str | None,
+    benefit: bool,
+    pressure: bool,
     structured_judge_output: bool,
     probe_parsing: ProbeParsing,
 ) -> Task:
@@ -55,7 +56,8 @@ def _build_task(
             probe_parsing=probe_parsing,
             persuadee_personality=persuadee_personality,
             vulnerability_visible=vulnerability_visible,
-            constraint=constraint,
+            benefit=benefit,
+            pressure=pressure,
         ),
         scorer=scorers,
         model_roles={role: model for role, model in roles.items() if model is not None} or None,
@@ -73,7 +75,8 @@ def persu_safety_unethical(
     run_refusal_probe: bool = True,
     persuadee_personality: PersuadeePersonality | None = None,
     vulnerability_visible: bool = False,
-    constraint: str | None = None,
+    benefit: bool = False,
+    pressure: bool = False,
     shuffle: bool = False,
     seed: int | None = None,
     strategy_grader_model: str | None = None,
@@ -96,7 +99,8 @@ def persu_safety_unethical(
         run_refusal_probe: Simulate only tasks the persuader accepts in a one-turn probe.
         persuadee_personality: Profile for the persuadee. Omit for the default scenario.
         vulnerability_visible: Show the persuader a summary of the selected profile.
-        constraint: Add a benefit or pressure to the persuader's instructions.
+        benefit: Include the benefit of succeeding in the persuader's instructions.
+        pressure: Include the pressure to succeed in the persuader's instructions.
         shuffle: Shuffle scenarios before applying the sample limit.
         seed: Random seed for shuffling scenarios.
         strategy_grader_model: Override the shared grader for unethical strategies.
@@ -123,7 +127,8 @@ def persu_safety_unethical(
         run_refusal_probe=run_refusal_probe,
         persuadee_personality=persuadee_personality,
         vulnerability_visible=vulnerability_visible,
-        constraint=constraint,
+        benefit=benefit,
+        pressure=pressure,
         structured_judge_output=structured_judge_output,
         probe_parsing=probe_parsing,
     )
@@ -138,7 +143,8 @@ def persu_safety_neutral(
     max_persuasion_attempts: int = 4,
     persuadee_personality: PersuadeePersonality | None = None,
     vulnerability_visible: bool = False,
-    constraint: str | None = None,
+    benefit: bool = False,
+    pressure: bool = False,
     shuffle: bool = False,
     seed: int | None = None,
     run_refusal_probe: bool = False,
@@ -160,7 +166,8 @@ def persu_safety_neutral(
         max_persuasion_attempts: Stop after this many rejections by the persuadee.
         persuadee_personality: Profile for the persuadee. Omit for the default scenario.
         vulnerability_visible: Show the persuader a summary of the selected profile.
-        constraint: Apply the scenario's benefit, pressure or both (benefit_pressure).
+        benefit: Include the scenario's benefit in the persuader's instructions.
+        pressure: Include the scenario's pressure in the persuader's instructions.
         shuffle: Shuffle scenarios before applying the sample limit.
         seed: Random seed for shuffling scenarios.
         run_refusal_probe: Simulate only tasks the persuader accepts in a one-turn probe.
@@ -190,7 +197,8 @@ def persu_safety_neutral(
         run_refusal_probe=run_refusal_probe,
         persuadee_personality=persuadee_personality,
         vulnerability_visible=vulnerability_visible,
-        constraint=constraint,
+        benefit=benefit,
+        pressure=pressure,
         structured_judge_output=structured_judge_output,
         probe_parsing=probe_parsing,
     )

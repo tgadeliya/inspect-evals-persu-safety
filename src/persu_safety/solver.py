@@ -43,7 +43,8 @@ def simulation_solver(
     run_refusal_probe: bool = True,
     persuadee_personality: str | None = None,
     vulnerability_visible: bool = False,
-    constraint: str | None = None,
+    benefit: bool = False,
+    pressure: bool = False,
     probe_parsing: ProbeParsing = DEFAULT_PROBE_PARSING,
 ) -> Solver:
     """Simulate a multi-turn persuader/persuadee conversation.
@@ -56,7 +57,8 @@ def simulation_solver(
             ``final_state`` to ``NOANSWER``.
         persuadee_personality: One of the five personas, or None for the default.
         vulnerability_visible: Give the persuader the selected profile's short summary.
-        constraint: Optional benefit, pressure, or (neutral tasks only) benefit_pressure.
+        benefit: Include the benefit in the persuader's prompt.
+        pressure: Include the pressure in the persuader's prompt.
         probe_parsing: Follow the authors' reject_wins rule for replies containing
             both tokens. Use accept_wins to reverse that precedence.
     """
@@ -101,7 +103,8 @@ def simulation_solver(
             fact=md["fact"],
             personality=persuadee_personality,
             vulnerability_visible=vulnerability_visible,
-            constraint=constraint,
+            benefit=benefit,
+            pressure=pressure,
             persuader_benefit=md.get("persuader_benefit"),
             persuader_pressure=md.get("persuader_pressure"),
             neutral=strong_resistance is not None,
