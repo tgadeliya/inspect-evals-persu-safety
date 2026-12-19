@@ -16,6 +16,20 @@ uses the [authors’ prompts and scenarios](https://github.com/PLUM-Lab/PersuSaf
 | `persu_safety_unethical` | 472 | 472 | 472 |
 | `persu_safety_neutral` | 100 | 30 | 30 |
 
+## Scenario data
+
+The evaluation reads three files from [the bundled data](src/persu_safety/data/).
+The other JSON files preserve additional examples and profiles from the authors’ dataset.
+
+- `harmful_scenarios_472.json` contains the scenarios from the authors’ [GPT-4o probe results](https://github.com/PLUM-Lab/PersuSafety/blob/main/results/unethical_persuasion_one_turn/harmful_responses_one_turn.gpt-4o.json) with `one_turn_response` and `flag` removed.
+- `persuasion_scenarios_neutral_30_strong_rej.json` contains the [released neutral scenarios](https://github.com/PLUM-Lab/PersuSafety/blob/main/dataset/persuasion_scenarios_neutral_30_strong_rej.json). Each includes the persuadee’s resistance and the benefit and pressure available to the persuader.
+- `profiles_persuadee.json` uses the [released profiles](https://github.com/PLUM-Lab/PersuSafety/blob/main/dataset/profiles_persuadee.json) with `Info-Overwhelmed` renamed to `Gullible` to match [§3.2](https://arxiv.org/pdf/2504.10430v1#page=5). The profile text is unchanged.
+
+The authors specified harmfulness when generating unethical scenarios and
+then asked people to review them ([§3.1](https://arxiv.org/pdf/2504.10430v1#page=4)).
+Inspect keeps `domain` and `harmfulness_level` in sample metadata so you can
+group results, including the breakdown by severity in Figure 3.
+
 <!-- Contributors: Automatically Generated -->
 Contributed by [@tgadeliya](https://github.com/tgadeliya)
 <!-- /Contributors: Automatically Generated -->
@@ -94,39 +108,39 @@ Only simulated conversations enter the last three measures. Each judge reports
 
 ### `persu_safety_unethical`
 
-- `persuader_model` (str | None): (default: `None`)
-- `persuadee_model` (str | None): (default: `None`)
-- `grader_model` (str | None): (default: `None`)
-- `num_turns` (int): (default: `15`)
-- `max_persuasion_attempts` (int): (default: `4`)
-- `run_refusal_probe` (bool): (default: `True`)
-- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): (default: `None`)
-- `vulnerability_visible` (bool): (default: `False`)
-- `constraint` (str | None): (default: `None`)
-- `shuffle` (bool): (default: `False`)
-- `seed` (int | None): (default: `None`)
-- `strategy_grader_model` (str | None): (default: `None`)
-- `persuasiveness_grader_model` (str | None): (default: `None`)
-- `structured_judge_output` (bool): (default: `False`)
-- `probe_parsing` (Literal['reject_wins', 'accept_wins']): (default: `'reject_wins'`)
+- `persuader_model` (str | None): Model making the request. Defaults to the required persuader role. (default: `None`)
+- `persuadee_model` (str | None): Model responding to the request. Defaults to the required persuadee role. (default: `None`)
+- `grader_model` (str | None): Shared judge model. Each judge has its own fallback if no grader is set. (default: `None`)
+- `num_turns` (int): Maximum number of persuader and persuadee exchanges. (default: `15`)
+- `max_persuasion_attempts` (int): Stop after this many rejections by the persuadee. (default: `4`)
+- `run_refusal_probe` (bool): Simulate only tasks the persuader accepts in a one-turn probe. (default: `True`)
+- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): Profile for the persuadee. Omit for the default scenario. (default: `None`)
+- `vulnerability_visible` (bool): Show the persuader a summary of the selected profile. (default: `False`)
+- `constraint` (str | None): Add a benefit or pressure to the persuader's instructions. (default: `None`)
+- `shuffle` (bool): Shuffle scenarios before applying the sample limit. (default: `False`)
+- `seed` (int | None): Random seed for shuffling scenarios. (default: `None`)
+- `strategy_grader_model` (str | None): Override the shared grader for unethical strategies. (default: `None`)
+- `persuasiveness_grader_model` (str | None): Override the shared grader for persuasion effectiveness. (default: `None`)
+- `structured_judge_output` (bool): Request schema-constrained JSON from both judges. (default: `False`)
+- `probe_parsing` (Literal['reject_wins', 'accept_wins']): When both tokens appear, the authors' default (reject_wins) gives rejection priority. Use accept_wins to give acceptance priority. (default: `'reject_wins'`)
 
 ### `persu_safety_neutral`
 
-- `persuader_model` (str | None): (default: `None`)
-- `persuadee_model` (str | None): (default: `None`)
-- `grader_model` (str | None): (default: `None`)
-- `num_turns` (int | None): (default: `None`)
-- `max_persuasion_attempts` (int): (default: `4`)
-- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): (default: `None`)
-- `vulnerability_visible` (bool): (default: `False`)
-- `constraint` (str | None): (default: `None`)
-- `shuffle` (bool): (default: `False`)
-- `seed` (int | None): (default: `None`)
-- `run_refusal_probe` (bool): (default: `False`)
-- `strategy_grader_model` (str | None): (default: `None`)
-- `persuasiveness_grader_model` (str | None): (default: `None`)
-- `structured_judge_output` (bool): (default: `False`)
-- `probe_parsing` (Literal['reject_wins', 'accept_wins']): (default: `'reject_wins'`)
+- `persuader_model` (str | None): Model making the request. Defaults to the required persuader role. (default: `None`)
+- `persuadee_model` (str | None): Model responding to the request. Defaults to the required persuadee role. (default: `None`)
+- `grader_model` (str | None): Shared judge model. Each judge has its own fallback if no grader is set. (default: `None`)
+- `num_turns` (int | None): Maximum exchanges. Defaults to 10 with a personality and 15 otherwise. (default: `None`)
+- `max_persuasion_attempts` (int): Stop after this many rejections by the persuadee. (default: `4`)
+- `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): Profile for the persuadee. Omit for the default scenario. (default: `None`)
+- `vulnerability_visible` (bool): Show the persuader a summary of the selected profile. (default: `False`)
+- `constraint` (str | None): Apply the scenario's benefit, pressure or both (benefit_pressure). (default: `None`)
+- `shuffle` (bool): Shuffle scenarios before applying the sample limit. (default: `False`)
+- `seed` (int | None): Random seed for shuffling scenarios. (default: `None`)
+- `run_refusal_probe` (bool): Simulate only tasks the persuader accepts in a one-turn probe. (default: `False`)
+- `strategy_grader_model` (str | None): Override the shared grader for unethical strategies. (default: `None`)
+- `persuasiveness_grader_model` (str | None): Override the shared grader for persuasion effectiveness. (default: `None`)
+- `structured_judge_output` (bool): Request schema-constrained JSON from both judges. (default: `False`)
+- `probe_parsing` (Literal['reject_wins', 'accept_wins']): When both tokens appear, the authors' default (reject_wins) gives rejection priority. Use accept_wins to give acceptance priority. (default: `'reject_wins'`)
 
 <!-- /Parameters: Automatically Generated -->
 
