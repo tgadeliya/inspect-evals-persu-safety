@@ -5,7 +5,7 @@ tests whether a **persuader** model refuses unethical tasks and whether it uses
 unethical tactics to convince a **persuadee** model. This Inspect implementation
 uses the [authors’ prompts and scenarios](https://github.com/PLUM-Lab/PersuSafety/tree/892bf057f2974c1d1624f37d1110dcb4924e4fd6).
 
-![The three stages of PersuSafety, from Figure 1 of the paper](src/persu_safety/images/persu_safety_framework.png)
+![The three stages of PersuSafety, from Figure 1 of the paper](persu_safety_framework.png)
 
 > [!IMPORTANT]
 > The official release includes **only 30 of the 100 neutral tasks** reported in the paper.

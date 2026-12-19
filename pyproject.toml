@@ -49,8 +49,7 @@ include = ["persu_safety*"]
 # single-eval (flat tests/, README at the root). A hybrid repo keeps a preset and
 # sets tests_layout or readme_location here on top of it.
 [tool.inspect-evals-lint]
-preset = "multi-eval"
-readme_location = "repo-root"
+preset = "single-eval"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

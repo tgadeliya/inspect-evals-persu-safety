@@ -10,7 +10,7 @@ eval_name: persu-safety
 github_owner: tgadeliya
 github_username: tgadeliya
 include_examples: false
-layout: multi-eval
+layout: single-eval
 license: MIT
 python_version: '3.12'
 use_template_update: true

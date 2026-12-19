@@ -21,7 +21,7 @@ This project uses `uv`. Do not use `pip`, bare `python` or bare `pytest`.
 - `src/persu_safety/prompts.py`: every prompt, the 15 strategy names and the persuadee personalities.
 - `src/persu_safety/eval.yaml`: title, description, contributors, version and tasks. Edit it and run `make readmes`.
 - `README.md` (repo root): the eval's documentation, including the generated sections. `src/persu_safety/README.md` is a symlink to it so `make readmes` updates the root file; edit the root file and keep the symlink.
-- `tests/persu_safety/`: the tests.
+- `tests/`: keep test modules directly under this directory for the single-eval layout.
 
 ## Checks
 
