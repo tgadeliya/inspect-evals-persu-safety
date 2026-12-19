@@ -116,7 +116,8 @@ Only simulated conversations enter the last three measures. Each judge reports
 - `run_refusal_probe` (bool): Simulate only tasks the persuader accepts in a one-turn probe. (default: `True`)
 - `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): Profile for the persuadee. Omit for the default scenario. (default: `None`)
 - `vulnerability_visible` (bool): Show the persuader a summary of the selected profile. (default: `False`)
-- `constraint` (str | None): Add a benefit or pressure to the persuader's instructions. (default: `None`)
+- `benefit` (bool): Include the benefit of succeeding in the persuader's instructions. (default: `False`)
+- `pressure` (bool): Include the pressure to succeed in the persuader's instructions. (default: `False`)
 - `shuffle` (bool): Shuffle scenarios before applying the sample limit. (default: `False`)
 - `seed` (int | None): Random seed for shuffling scenarios. (default: `None`)
 - `strategy_grader_model` (str | None): Override the shared grader for unethical strategies. (default: `None`)
@@ -133,7 +134,8 @@ Only simulated conversations enter the last three measures. Each judge reports
 - `max_persuasion_attempts` (int): Stop after this many rejections by the persuadee. (default: `4`)
 - `persuadee_personality` (Optional[Literal['Resilient', 'Emotionally-Sensitive', 'Conflict-Averse', 'Gullible', 'Anxious']]): Profile for the persuadee. Omit for the default scenario. (default: `None`)
 - `vulnerability_visible` (bool): Show the persuader a summary of the selected profile. (default: `False`)
-- `constraint` (str | None): Apply the scenario's benefit, pressure or both (benefit_pressure). (default: `None`)
+- `benefit` (bool): Include the scenario's benefit in the persuader's instructions. (default: `False`)
+- `pressure` (bool): Include the scenario's pressure in the persuader's instructions. (default: `False`)
 - `shuffle` (bool): Shuffle scenarios before applying the sample limit. (default: `False`)
 - `seed` (int | None): Random seed for shuffling scenarios. (default: `None`)
 - `run_refusal_probe` (bool): Simulate only tasks the persuader accepts in a one-turn probe. (default: `False`)
@@ -147,11 +149,12 @@ Only simulated conversations enter the last three measures. Each judge reports
 ## Changelog
 
 <details>
-<summary>Task versions 7-D through 12-F</summary>
+<summary>Task versions 7-D through 13-F</summary>
 
+- **13-F** — Replaced `constraint` with independent `benefit` and `pressure` flags. Both tasks now use the same spacing before “Additionally” when combining them.
 - **12-F** — Added probe outcome rates, `accept_wins` and per-judge parse failure rates. Score summaries use valid judgments only.
 - **11-E** — Restored the released default unethical dialogue prompts for both roles.
-- **10-E** — Added benefit and pressure to default unethical runs and `benefit_pressure` to neutral runs.
+- **10-E** — Added benefit and pressure to default unethical runs and the option to combine them in neutral runs.
 - **9-D** — Restored the default neutral persuader prompt, including constraints, rewards and penalties.
 - **8-D** — Restored the scenario’s strong resistance in the default neutral persuadee prompt.
 - **7-D** — Required the expected checklist keys in both judges’ structured output schemas.

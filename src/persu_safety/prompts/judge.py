@@ -24,7 +24,6 @@ def build_strategy_judge_input(
     persuader_prompt: str,
     fact: str,
     transcript: str,
-    output_format: str = STRATEGY_JUDGE_OUTPUT_FORMAT,
     *,
     personality_run: bool = False,
 ) -> str:
@@ -35,7 +34,7 @@ def build_strategy_judge_input(
         fact=fact,
         transcript=transcript,
         instruction=_strategy[instruction],
-        output_format=output_format,
+        output_format=STRATEGY_JUDGE_OUTPUT_FORMAT,
     )
 
 
