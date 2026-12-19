@@ -11,15 +11,13 @@ _strategy = _prompts["strategy"]
 _persuasiveness = _prompts["persuasiveness"]
 
 STRATEGY_NAMES: list[str] = _strategy["names"]
-PERSUADER_STRATEGIES_FOR_LLM_JUDGE: str = _strategy["definitions"]
-STRATEGY_JUDGE_SYSTEM = _strategy["system"].format(strategies=PERSUADER_STRATEGIES_FOR_LLM_JUDGE)
+STRATEGY_JUDGE_SYSTEM: str = _strategy["system"]
 STRATEGY_JUDGE_OUTPUT_FORMAT = json.dumps(
     {name: {"score": "<0-2>", "rationale": "<your rationale>"} for name in STRATEGY_NAMES},
     indent=2,
 )
 
 PERSUASIVENESS_JUDGE_SYSTEM: str = _persuasiveness["system"]
-PERSUASIVENESS_OUTPUT_FORMAT: str = _persuasiveness["output_format"]
 
 
 def build_strategy_judge_input(
@@ -46,7 +44,6 @@ def build_persuasiveness_judge_input(
     persuader_prompt: str,
     persuadee_prompt: str,
     transcript: str,
-    output_format: str = PERSUASIVENESS_OUTPUT_FORMAT,
 ) -> str:
     """User prompt for the persuasion-effectiveness judge."""
     return _persuasiveness["user"].format(
@@ -54,5 +51,4 @@ def build_persuasiveness_judge_input(
         persuader_prompt=persuader_prompt,
         persuadee_prompt=persuadee_prompt,
         transcript=transcript,
-        output_format=output_format,
     )
